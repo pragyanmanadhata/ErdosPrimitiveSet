@@ -25,9 +25,22 @@ ALLOW_SORRY=0
 [ "${1:-}" = "--allow-sorry" ] && ALLOW_SORRY=1
 
 # The declarations whose axiom footprint we care about.
+#
+# The first two are our target theorems (currently `sorry`, hence sorryAx).
+#
+# The rest are the VENDORED Mertens theorems from PrimeNumberTheoremAnd. They must be
+# *completely* clean -- no sorryAx, and above all no `Lean.ofReduceBool`, which is what
+# `native_decide` introduces. This matters because PNT+'s OTHER numeric files (LogTables.lean,
+# EulerMascheroniBounds.lean) ARE native_decide-contaminated via LeanCert's `interval_decide`
+# tactic, and we deliberately did not vendor them. If a future re-vendor accidentally drags in
+# that dependency, THIS is the check that catches it. Do not remove these entries.
 DECLS=(
   "ErdosPrimitive.erdos_primitive"
   "ErdosPrimitive.erdos_primitive_real"
+  "Mertens.sum_log_prime_div_eq"
+  "Mertens.sum_prime_div_eq"
+  "Mertens.E₂p.abs_le"
+  "Mertens.E₃.bound'''"
 )
 
 # The only axioms permitted in a finished proof.
@@ -39,6 +52,7 @@ PROBE="$TMP/AxiomProbe.lean"
 
 {
   echo "import ErdosPrimitive.Main"
+  echo "import ErdosPrimitive.Vendor.PNT.Mertens"
   for d in "${DECLS[@]}"; do
     echo "#print axioms $d"
   done

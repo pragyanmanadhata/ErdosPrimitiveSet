@@ -1,6 +1,7 @@
-# STATUS — end of Phase 0
+# STATUS — end of Phase 0 (+ approved PNT vendoring)
 
-**Date:** 2026-07-13 · **Phase:** 0 (scaffold, target statement, dependency audit) · **Proofs attempted:** none, by design.
+**Date:** 2026-07-13 · **Phase:** 0 complete; first Phase-1 action taken (Mertens vendored).
+**Proofs attempted on the target:** none, by design.
 
 ---
 
@@ -9,7 +10,7 @@
 | Item | State |
 |---|---|
 | Lean project, Lean `v4.32.0` + Mathlib **release tag `v4.32.0`** | ✅ pinned, `lake-manifest.json` committed |
-| `lake exe cache get` + `lake build` | ✅ **green — zero errors**, 8 `sorry` warnings (all intended) |
+| `lake exe cache get` + `lake build` | ✅ **green — zero errors** (8660 jobs), 8 `sorry` warnings (all intended; vendored files add none) |
 | `ErdosPrimitive/Defs.lean` | ✅ definitions only, **no sorries**, design rationale in docstrings |
 | `ErdosPrimitive/Main.lean` | ✅ target + 7 side statements, **all `sorry`** (the designated stubs) |
 | `references/arxiv-2202.02384/EPSC15.tex` + `paper_outline.md` | ✅ arXiv LaTeX source (**sha256-verified byte-identical to the e-print**) + full statement/constant inventory |
@@ -18,6 +19,7 @@
 | `scripts/check_axioms.sh` | ✅ tripwire for `[propext, Classical.choice, Quot.sound]` |
 | `.github/workflows/ci.yml` | ⚠️ written, **never executed** (no remote yet) |
 | `blueprint/` | 🔴 sources written, but **NEITHER `leanblueprint web` NOR `pdf` has ever run successfully** — see §5. Do not trust the blueprint until this is fixed. |
+| **`ErdosPrimitive/Vendor/PNT/`** | ✅ **NEW** — Mertens 1st/2nd/3rd vendored from PrimeNumberTheoremAnd (Apache-2.0), building green on v4.32.0, **`#print axioms` = `[propext, Classical.choice, Quot.sound]`**. Reproducible via `scripts/vendor_pnt.py`. |
 | `CLAUDE.md` | ✅ conventions for future sessions |
 
 **Build verification (actually run):**
@@ -54,10 +56,10 @@ Full detail with `file:line` in [AUDIT.md](AUDIT.md). Verdicts:
 | **Largest** prime factor `P(a)` | 🟡 MISSING — cheap, one file |
 | **Natural density** | 🔴 MISSING — *structural*; recommend routing around it |
 | **Mertens (Mathlib)** | 🔴 MISSING *entirely* (the one `rg -i mertens` hit is an unrelated algebra TODO) |
-| Mertens (PrimeNumberTheoremAnd) | 🟢 **PROVED, sorry-free, Apache-2.0** — but **copy, don't depend** |
-| **`e^γ` to 4+ dp** | 🔴 MISSING in Mathlib (only `e^γ ∈ (1.65, 1.95)`) — 🟢 **solved by PNT** |
+| **Mertens (vendored from PNT+)** | ✅ **IN-TREE, AXIOM-CLEAN** — incl. the explicit error bound `Mertens.E₂p.abs_le` |
+| **`e^γ` to 4+ dp** | 🔴 **STILL MISSING & NOW THE LIVE BLOCKER.** Mathlib gives only `e^γ ∈ (1.65, 1.95)`; PNT's bounds are `native_decide`-contaminated and were **rejected**. See R2. |
 | **Rosser–Schoenfeld Thm 7** | 🔴 MISSING in Mathlib **and `sorry` in PNT** |
-| `log p` for `p ≥ 7` | 🟡 MISSING as lemmas; machinery exists — **build a tactic** |
+| `log p` for `p ≥ 7` | 🟡 MISSING; atanh machinery exists — **build a kernel-clean tactic. THIS IS NOW THE #1 INFRASTRUCTURE ITEM** (it unblocks `e^γ`). |
 | Interval arithmetic (`girving/interval`) | ⚪ **UNVERIFIED** — could not confirm its Lean version or whether its tactics use `native_decide`. Do not plan around it without a hands-on trial. |
 | **V1: `μ_p < 1` for 10⁸ primes** | 🔴 **IMPOSSIBLE** kernel-checked |
 
@@ -75,12 +77,30 @@ are ~31 bits), (b) the exact rational `∏(1−1/p)` having a ~**8.7·10⁸-digi
 `1.6366 − 1.595 ≈ 0.04` of headroom in the final bound. **First experiment: quantify how much `1.595`
 degrades as the verification range shrinks.** Costs a day; determines project viability.
 
-### 🔴 R2 — `e^γ` blocks *every* numeric step, including the easy-looking ones.
+### 🔴 R2 — `e^γ` blocks *every* numeric step. **The planned fix failed. This is now worse than R1's sibling — it is the live blocker.**
 Mathlib gives only `1/2 < γ < 2/3`, i.e. `e^γ ∈ (1.6487, 1.9477)`; we need `1.7810724…`. Every `μ_x`
-carries an `e^γ`, so V1–V5 are *all* currently unprovable — even "compute `μ_q` for the 46 primes
-below 199". Mathlib's sharpening converges at `O(1/n)` and cannot realistically pass ~4 digits.
-**Mitigation:** port PNT's `EulerMascheroniBounds.lean` (~500 lines, sorry-free, Mathlib-only deps) →
-`γ ∈ [0.577215, 0.577216]`. **Cheapest high-value action available.** Needs a maintainer OK (§6).
+carries an `e^γ`, so V1–V5 are *all* unprovable — even "compute `μ_q` for the 46 primes below 199".
+
+**The Phase-0 mitigation — "port PNT's `EulerMascheroniBounds.lean`, it's a drop-in fix" — is DEAD.**
+On attempting it I traced the actual dependency closure:
+
+```
+EulerMascheroniBounds.lean  →  IEANTN/LogTables.lean  →  LeanCert.Tactic.IntervalAuto
+                                                          → `interval_decide` → `native_decide`
+                                                          → the `Lean.ofReduceBool` axiom
+```
+
+Every `log p` bound in `LogTables` is proved `by interval_decide`, and that tactic discharges its
+Bool certificate with `native_decide` (no kernel fallback). So PNT's `hγ_lo`/`hγ_hi` are outside our
+axiom set and are **unusable**. The Phase-0 audit's "sorry-free, Mathlib-only, drop-in" verdict was
+**wrong on all three counts**, and it is corrected in `AUDIT.md` §4b.
+
+**Revised mitigation (now the project's #1 infrastructure item):** build a **kernel-clean `log p`
+tactic** on Mathlib's atanh series (`Real.sum_range_le_log_div` / `Real.log_div_le_sum_range_add`,
+`Analysis/SpecialFunctions/Log/Deriv.lean:320, 342` — geometric convergence, residual arithmetic by
+`norm_num`). Then re-derive `e^γ` using the *structure* of PNT's Euler–Maclaurin argument, which is
+ordinary clean Lean — only its leaves were dirty. **This is original work, needs no permission, and
+unblocks everything numeric.**
 
 ### 🔴 R3 — Rosser–Schoenfeld Theorem 7 exists nowhere.
 It is the paper's *only* explicit-prime-bound input, and it is MISSING from Mathlib **and `sorry` in
@@ -184,11 +204,13 @@ scoping win; don't spend on them.
 These are recorded as `-- DESIGN QUESTION:` markers in the source (`grep -rn 'DESIGN QUESTION' ErdosPrimitive/`).
 The first two are the consequential ones.
 
-1. **May we copy Apache-2.0 source from PrimeNumberTheoremAnd into this tree** (with attribution and
-   license headers)? It cannot be a Lake dependency — it pins Lean `v4.31.0` and we are on `v4.32.0`.
-   This is the difference between having Mertens + `e^γ` and having neither. **Per `CLAUDE.md`
-   constraint 4, I did not act on this.** *(My recommendation: yes — start with
-   `EulerMascheroniBounds.lean`.)*
+1. ~~**May we copy Apache-2.0 source from PrimeNumberTheoremAnd?**~~ **ANSWERED: yes. DONE — but only
+   half of it worked.**
+   * ✅ **Mertens is vendored** (`ErdosPrimitive/Vendor/PNT/`), green on v4.32.0, axiom-clean. This
+     gives us Mertens 1st/2nd/3rd *and* the explicit `E₂p.abs_le` that R5 depends on.
+   * ❌ **`EulerMascheroniBounds.lean` had to be REJECTED** — it reaches `native_decide` through
+     `LogTables` → `LeanCert`. My Phase-0 recommendation to "start with `EulerMascheroniBounds`" was
+     based on a wrong dependency analysis. `e^γ` is still open; see R2.
 2. **Confirm the `ℝ≥0∞`-primary / `ℝ`-corollary split** (`Defs.lean`, `erdosWeight`). Rationale: in
    `ℝ`, `tsum` of a divergent family is junk `0`, which would make the main theorem *vacuously true*
    for exactly the sets it is about. *(Recommendation: keep `ℝ≥0∞`.)*

@@ -48,6 +48,28 @@ them; `scripts/count_sorries.sh` enforces that.
 | [`AUDIT.md`](AUDIT.md) | Every ingredient the proof needs, marked EXISTS / PARTIAL / MISSING, verified against the pinned Mathlib source with `file:line` |
 | [`references/paper_outline.md`](references/paper_outline.md) | Every numbered result in the paper, its dependencies, and **every** explicit constant, Mertens estimate, and finite numerical verification |
 | [`CLAUDE.md`](CLAUDE.md) | Project conventions — read before contributing |
+| [`ErdosPrimitive/Vendor/PNT/`](ErdosPrimitive/Vendor/PNT/) | **Mertens' theorems**, vendored from PrimeNumberTheoremAnd (Apache-2.0) — and a note on what we had to *reject* |
+
+## Vendored: Mertens' theorems
+
+Mathlib has **no** Mertens theorem of any kind. [PrimeNumberTheoremAnd](https://github.com/AlexKontorovich/PrimeNumberTheoremAnd)
+proves all three, and is Apache-2.0 — but it pins Lean `v4.31.0` against our `v4.32.0`, so Lake
+cannot depend on it. We therefore **copy**, reproducibly, via `scripts/vendor_pnt.py`:
+
+| Result | Declaration |
+|---|---|
+| Mertens 1st (prime form) | `Mertens.sum_log_prime_div_eq` |
+| Mertens 2nd (prime form) | `Mertens.sum_prime_div_eq` |
+| **Mertens 2nd, explicit error** | `Mertens.E₂p.abs_le` |
+| Mertens 3rd (+ `1/log²` error) | `Mertens.E₃.bound''`, `Mertens.E₃.bound'''` |
+
+All verified `#print axioms` = `[propext, Classical.choice, Quot.sound]`.
+
+⚠️ We **rejected** PNT's Euler–Mascheroni bounds (`γ` to six decimals), despite badly wanting them:
+they reach `native_decide` two imports away, via LeanCert's `interval_decide` tactic, which would
+inject `Lean.ofReduceBool` and irreversibly contaminate the final theorem. **`e^γ` to 4+ decimal
+places is therefore still an open problem for this project**, and building a kernel-clean `log p`
+tactic is the next piece of infrastructure. See [`ErdosPrimitive/Vendor/PNT/README.md`](ErdosPrimitive/Vendor/PNT/README.md).
 
 **The headline risk:** the paper licenses a constant by verifying `μ_p < 1` for the first **10⁸ odd
 primes**. Kernel-checked, without `native_decide`, that is not merely hard — it is *impossible*, by

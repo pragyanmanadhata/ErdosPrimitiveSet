@@ -47,11 +47,22 @@ Also machine-verified:
 `Nat.primorial` name, PNT+ files that are unproved blueprint stubs).
 
 **Tier 3 — ASSERTED, NOT VERIFIED. Do not act on these without checking.**
-* Anything about **`girving/interval`** — Lean version, `native_decide` usage. The verifier explicitly
-  flagged the tactic names as unconfirmable. **Marked UNVERIFIED throughout.**
+* Anything about **`girving/interval`** — Lean version, `native_decide` usage. **Marked UNVERIFIED
+  throughout.** (Note the *analogous* claim about LeanCert has since been **verified true**: its
+  `interval_decide` really does call `native_decide`. That raises, not lowers, the prior that
+  `girving/interval`'s tactic does too — but it is still unchecked.)
 * The **cost/feasibility estimates** (kernel-step counts, digit counts, "XL", "a day not a week").
   These are informed engineering judgement, not measurements.
-* The claim that **PNT+ files "port mechanically"** — plausible, untested.
+* ~~The claim that PNT+ files "port mechanically"~~ — **RESOLVED, and it was true.** `Mertens.lean`
+  (2501 lines) + `EulerMaclaurin.lean` now build green on v4.32.0 after exactly three mechanical
+  fixes (de-blueprinting; deleting a section Mathlib had absorbed; one `gcongr` drift). See §4b.
+
+> **Second methodological warning: "sorry-free" ≠ "axiom-clean".** The Phase-0 audit checked PNT's
+> files for `sorry` and for a literal `native_decide`, found neither, and called them clean. Both
+> checks passed **and the conclusion was still wrong** — `EulerMascheroniBounds.lean` reaches
+> `native_decide` *through two levels of import* (`LogTables` → `LeanCert.Tactic.IntervalAuto`).
+> **Only `#print axioms` settles this.** Grepping a file tells you nothing about its dependency
+> closure.
 
 > **Methodological warning that cost us a wrong verdict.** *Grep proves existence; it cannot prove
 > absence.* Mathlib generates many names via `@[to_additive]`, so the additive name **never appears
@@ -69,7 +80,10 @@ Also machine-verified:
    step of the paper (V1–V5) is currently unprovable — including the ones that look trivial, like
    "compute `μ_q` to 4 s.f. for the 46 primes below 199". Mathlib's own sharpening machinery
    converges at `O(1/n)`, so 4 digits needs `harmonic(10⁴)` as an exact rational (~4300-digit
-   denominator) and 10 digits is hopeless. **PrimeNumberTheoremAnd solves this outright** (§4).
+   denominator) and 10 digits is hopeless. ~~PrimeNumberTheoremAnd solves this outright.~~
+   **CORRECTED: it does not.** PNT's `γ` bounds rest on LeanCert's `interval_decide`, which uses
+   **`native_decide`** and is therefore unusable for us. `e^γ` is still open, and the way through is
+   to build a kernel-clean `log p` tactic on Mathlib's atanh series. See §4b and §7.
 2. 🔴 **V1 — `μ_p < 1` for the first 10⁸ odd primes — is not achievable, at all, without
    `native_decide`.** Three independent walls: `norm_num`'s primality proofs hit a *documented*
    ~25-bit kernel stack-overflow ceiling and our primes run to `2·10⁹` (≈31 bits); the exact
@@ -77,10 +91,13 @@ Also machine-verified:
    interval-arithmetic replay is 10¹⁰–10¹² kernel reduction steps. This is off by six to nine orders
    of magnitude, not by a tuning factor. **The mathematics must be restructured** so the finite range
    drops to ~10⁴–10⁵. This is the project's #1 risk and it should be attacked before anything else.
-3. 🟢 **PrimeNumberTheoremAnd is a goldmine, and it is Apache-2.0 — but you must COPY, not depend.**
-   It has all three Mertens theorems **fully proved, sorry-free**, plus `γ` to six decimals. It pins
-   **`leanprover/lean4:v4.31.0`**, one release behind us, so Lake cannot resolve it as a dependency.
-   The relevant files have Mathlib-only dependency closures and port mechanically.
+3. 🟢/🔴 **PrimeNumberTheoremAnd: Mertens is VENDORED (✅ done); its `e^γ` bounds are REJECTED.**
+   All three Mertens theorems — including the explicit error bound `E₂p.abs_le` — are now in
+   `ErdosPrimitive/Vendor/PNT/`, building green on v4.32.0 and **machine-verified axiom-clean**
+   (`[propext, Classical.choice, Quot.sound]`). But PNT's `γ`-to-six-decimals **cannot be used**: it
+   depends on LeanCert's `interval_decide`, which discharges its certificates with **`native_decide`**
+   (⇒ the `Lean.ofReduceBool` axiom). **This corrects a Phase-0 error in this very document** — see
+   §4b. Net: Mertens ✅, `e^γ` ❌ still open.
 4. 🟢 **Two things that looked hard are easy.** The `π/4` integral is ~15–30 lines (the endpoint
    singularity is a non-issue), and the paper's key Euler-product identity (eq. 3.7) is *already a
    Mathlib lemma*, with `Nat.factoredNumbers` expressing `C_a^v` (prime factors in an interval) with
@@ -264,34 +281,85 @@ Phase 1 before writing `L_a`.**
 *(Provenance note: `Chebyshev.lean:60` records that parts were upstreamed from PrimeNumberTheoremAnd.
 The PNT → Mathlib pipeline is live, so some of the below may land upstream on its own.)*
 
-### 4b. PrimeNumberTheoremAnd — the goldmine
+### 4b. PrimeNumberTheoremAnd — ✅ **VENDORED** (Mertens), 🔴 **REJECTED** (`e^γ`)
+
+> **STATUS UPDATE (post-Phase-0).** The maintainer approved the Apache-2.0 copy. Mertens **has been
+> vendored** into `ErdosPrimitive/Vendor/PNT/` and **builds green on v4.32.0, verified axiom-clean.**
+> But the `e^γ` half of the plan **turned out to be unusable, and the original entry below was
+> wrong.** Both corrections are recorded here rather than quietly edited away.
 
 Repo: `github.com/AlexKontorovich/PrimeNumberTheoremAnd`, HEAD `6739793` (2026-07-11).
+Vendoring is reproducible via `scripts/vendor_pnt.py`; see `ErdosPrimitive/Vendor/PNT/README.md`.
 
 | Property | Finding |
 |---|---|
-| **LICENSE** | ✅ **Apache-2.0** — compatible with Mathlib. Copying source is fine with attribution + header retention. |
-| **Toolchain** | ⚠️ **`leanprover/lean4:v4.31.0`** — **one release behind us**, and it pins Mathlib by revision, not tag. Plus 4 extra deps (`LeanArchitect`, `checkdecls`, `leancert`, `PrimeCert`). |
-| **As a Lake dependency** | ❌ **NO.** Lake requires an exact toolchain match; adding it would force us to *downgrade* to v4.31.0. |
-| **As a source to copy** | ✅ **YES — strongly recommended.** |
+| **LICENSE** | ✅ **Apache-2.0**. Copying is fine with attribution + header retention. Done. |
+| **Toolchain** | ⚠️ **`leanprover/lean4:v4.31.0`** — one release behind us. Plus 4 extra deps (`LeanArchitect`, `checkdecls`, **`leancert`**, `PrimeCert`). |
+| **As a Lake dependency** | ❌ **NO** — Lake needs an exact toolchain match; it would force a downgrade. |
+| **As a source to copy** | ✅ **YES — done, for Mertens.** ❌ **NO — for the `e^γ` bounds** (see below). |
 
-Sorry-free, with **Mathlib-only** dependency closures (modulo stripping `@[blueprint]` attributes):
+#### ✅ Vendored, and machine-verified axiom-clean
 
-| Result | Status | Declaration | File:line |
-|---|---|---|---|
-| **`γ` to 6 decimals** ⭐⭐ | **PROVED** | `hγ_hi : Real.eulerMascheroniConstant ≤ 0.577216`; `hγ_lo : 0.577215 ≤ Real.eulerMascheroniConstant` | `EulerMascheroniBounds.lean:232, 487` |
-| Mertens 2nd | **PROVED** | `sum_prime_div_eq (x) : ∑_{p ≤ x} 1/p = log (log x) + M + E₂p x` | `IEANTN/Mertens.lean:2064` |
-| **Mertens 2nd, explicit error** ⭐ | **PROVED** | `E₂p.abs_le (hx : 2 ≤ x) : \|E₂p x\| ≤ (log 4 + 6 + E₁) / log x` | `IEANTN/Mertens.lean:2120` |
-| Mertens 1st | **PROVED** | `sum_log_prime_div_eq` | `IEANTN/Mertens.lean:624` |
-| Mertens 3rd | **PROVED** | `E₃.bound'' : ∏_{p≤x}(1−1/p) ~[atTop] exp(−γ)/log x` | `IEANTN/Mertens.lean:2466` |
-| Mertens 3rd, `1/log²` error | **PROVED** | `E₃.bound'''` | `IEANTN/Mertens.lean:2479` |
-| Medium PNT | **PROVED** | `MediumPNT` | `MediumPNT.lean:3710` |
-| **RS-a / RS-b (as Dusart 5.9a/5.9b)** | 🔴 **`sorry`** | `theorem_5_9a`, `theorem_5_9b` | `IEANTN/Dusart.lean:705, 716` |
+All four `#print axioms` to exactly `[propext, Classical.choice, Quot.sound]` — no `sorryAx`, no
+`Lean.ofReduceBool`. `scripts/check_axioms.sh` now pins them, so a bad re-vendor fails CI.
 
-`IEANTN/Mertens.lean` is **2501 lines, ZERO sorries, ZERO `native_decide`**, importing only Mathlib +
-`EulerMaclaurin` (0 sorries) + a strippable blueprint macro. `EulerMascheroniBounds.lean` is 495 lines,
-0 sorries, and bounds *Mathlib's own* `Real.eulerMascheroniConstant` — it is a **drop-in fix for the
-`e^γ` blocker**, and the cheapest high-value thing this project can do.
+| Result | Declaration (namespace `Mertens`) | Upstream line |
+|---|---|---|
+| Mertens 1st (prime form) | `Mertens.sum_log_prime_div_eq` | `IEANTN/Mertens.lean:624` |
+| Mertens 2nd (prime form) | `Mertens.sum_prime_div_eq` | `:2064` |
+| **Mertens 2nd, explicit error** ⭐ | `Mertens.E₂p.abs_le (hx : 2 ≤ x) : \|E₂p x\| ≤ (log 4 + 6 + E₁) / log x` | `:2120` |
+| Mertens 3rd | `Mertens.E₃.bound''` | `:2466` |
+| Mertens 3rd, `1/log²` error | `Mertens.E₃.bound'''` | `:2479` |
+
+`IEANTN/Mertens.lean` (2501 lines) has a PNT-internal import closure of exactly **two** files —
+itself and `EulerMaclaurin.lean` — plus Mathlib and the strippable `Architect` blueprint DSL. It
+does **not** touch LeanCert. That is why it is clean, and it is the whole reason the vendoring
+worked.
+
+#### 🔴 REJECTED: the `e^γ` bounds are `native_decide`-contaminated
+
+> ### ⚠️ CORRECTION TO THIS AUDIT
+> The Phase-0 entry claimed `EulerMascheroniBounds.lean` was *"495 lines, 0 sorries, Mathlib-only
+> deps — a **drop-in fix** for the `e^γ` blocker, the cheapest high-value thing this project can
+> do."* **Every part of that except the line count was wrong.** It is not Mathlib-only, and it is
+> not usable by us at all.
+
+The dependency chain, traced in the actual source:
+
+```
+EulerMascheroniBounds.lean   (hγ_lo : 0.577215 ≤ γ,  hγ_hi : γ ≤ 0.577216)
+  └─ imports PrimeNumberTheoremAnd.IEANTN.LogTables      -- a table of `log p` bounds
+       └─ imports LeanCert.Tactic.IntervalAuto           -- NOT Mathlib
+            └─ every `log p` bound is proved `by interval_decide`
+                 └─ `interval_decide` discharges its Bool certificate with `native_decide`
+                    (LeanCert/Tactic/IntervalAuto/PointIneq.lean:99, 296, 350 —
+                     there is NO kernel-`decide` fallback)
+                      └─ introduces the axiom `Lean.ofReduceBool`
+```
+
+`Lean.ofReduceBool` is outside our permitted axiom set, and contamination is **irreversible**: one
+use anywhere in a dependency chain taints every downstream theorem, including the final result.
+So `hγ_lo` / `hγ_hi` are unusable, and **`e^γ` to 4+ dp remains an open problem for this project.**
+
+*(LeanCert is itself Apache-2.0 and is perfectly respectable work — it simply makes the opposite
+trust trade-off from ours. Its architecture is the same as `girving/interval`: the soundness
+theorems are clean, but the certificate check is evaluated natively.)*
+
+**The way through** — the structure of `EulerMascheroniBounds.lean` (Euler–Maclaurin sequences
+`γ₁`, `γ₂`, `γ₃`, truncated at `n = 16`) is ordinary, clean Lean. Only the **leaf `log p` bounds**
+are dirty. Mathlib can supply those kernel-cleanly via the atanh series —
+`Real.sum_range_le_log_div` / `Real.log_div_le_sum_range_add`
+(`Analysis/SpecialFunctions/Log/Deriv.lean:320, 342`), geometric convergence, rational arithmetic
+dischargeable by `norm_num`. **So a kernel-clean `log p` tactic is now the single highest-leverage
+thing this project can build: it unblocks `e^γ`, and `e^γ` unblocks every numeric step in the
+paper.** See §7.
+
+#### Still upstream, not taken
+
+| Result | Status | Where |
+|---|---|---|
+| Medium PNT | PROVED | `MediumPNT.lean:3710` |
+| **RS-a / RS-b (as Dusart 5.9a/5.9b)** | 🔴 **`sorry`** | `IEANTN/Dusart.lean:705, 716` |
 
 ⚠️ PNT's own bounds on the Meissel–Mertens constant `M` are numerically worthless
 (`M ∈ [−3.85, 9.14]`, true value `0.26150`). **Fortunately `M` cancels — see §6.**
@@ -420,25 +488,34 @@ it collapses `f(𝒫) > 1.60` from 12 million certified prime terms to **1229**.
 | 10 | **Largest** prime factor `P(a)` | 🟡 **MISSING** — cheap to build, one file |
 | 11 | **Natural density** | 🔴 **MISSING** — structural; recommend routing around it |
 | 12 | Mertens (Mathlib) | 🔴 **MISSING** entirely |
-| 13 | Mertens (PNT, Apache-2.0) | 🟢 **PROVED** — but **copy, don't depend** (v4.31.0 ≠ v4.32.0) |
-| 14 | **`e^γ` to 4+ dp** | 🔴 **MISSING** in Mathlib (`e^γ ∈ (1.65, 1.95)`) — 🟢 **solved by PNT's `EulerMascheroniBounds`** |
+| 13 | Mertens (PNT, Apache-2.0) | ✅ **VENDORED & AXIOM-CLEAN** — `ErdosPrimitive/Vendor/PNT/Mertens.lean`, builds green on v4.32.0 |
+| 14 | **`e^γ` to 4+ dp** | 🔴 **STILL MISSING & STILL BLOCKING.** Mathlib gives only `e^γ ∈ (1.65, 1.95)`; PNT's bounds are `native_decide`-contaminated and were **rejected**. We must prove this ourselves. |
 | 15 | Explicit prime bounds (RS Thm 7) | 🔴 **MISSING** in Mathlib **and `sorry` in PNT** |
-| 16 | `log p` for `p ≥ 7` | 🟡 **MISSING** as lemmas; 🟢 atanh machinery exists — **build a tactic** |
+| 16 | `log p` for `p ≥ 7` | 🟡 **MISSING** as lemmas; 🟢 atanh machinery exists — **build a kernel-clean tactic. NOW THE #1 INFRASTRUCTURE ITEM** (it is what unblocks `e^γ`). |
 | 17 | Interval arithmetic (`girving/interval`) | 🔴 **Not usable** — v4.27, and its tactic uses `native_decide` |
 | 18 | **V1 (10⁸ primes)** | 🔴 **IMPOSSIBLE** kernel-checked — restructure the maths |
 | 19 | `f(𝒫) > 1.60` | 🟡 hard, but **`M` cancels**; Route B ⇒ only 1229 primes |
 | 20 | Erdős–Sárközy smooth bound (Thm 1.5 only) | 🔴 MISSING — *off the critical path* |
 
-### The three pieces of infrastructure that unblock everything
+### Infrastructure — what unblocks what (updated)
 
-1. **Port PNT's `EulerMascheroniBounds.lean` + `LogTables.lean`** (~500 lines, Mathlib-only,
-   sorry-free, v4.31 → v4.32 is mechanical). Gives `e^γ` to 6 dp. **Unblocks V2–V5.** Cheapest win
-   available; do it first.
-2. **A `norm_num`-style tactic for `Real.log p` bounds**, built on `Real.sum_range_le_log_div` /
-   `Real.log_div_le_sum_range_add`. Without it, every one of the ~46 primes below 199 needs a
-   hand-rolled lemma. This is the highest-leverage new tooling the project could own.
-3. **Port PNT's `IEANTN/Mertens.lean`** (2501 lines, sorry-free). Eliminates the "Mertens is MISSING"
-   problem outright and hands us the explicit `E₂p.abs_le` that §6 turns into `f(𝒫) > 1.60`.
+1. ✅ **DONE — Mertens is vendored.** `IEANTN/Mertens.lean` + `EulerMaclaurin.lean` are in
+   `ErdosPrimitive/Vendor/PNT/`, building green on v4.32.0 and axiom-clean. This eliminates the
+   "Mertens is MISSING" problem outright and hands us the explicit `E₂p.abs_le` that §6 turns into
+   `f(𝒫) > 1.60`. Reproduce with `scripts/vendor_pnt.py`.
 
-⚠️ All three require a **maintainer decision**, because they mean copying Apache-2.0 source into the
-tree (with attribution). Per `CLAUDE.md` constraint 4, that is not mine to take.
+2. 🔴 **NOW THE #1 ITEM — a kernel-clean tactic for `Real.log p` bounds.** Build it on
+   `Real.sum_range_le_log_div` / `Real.log_div_le_sum_range_add`
+   (`Analysis/SpecialFunctions/Log/Deriv.lean:320, 342`): the atanh series, geometric convergence,
+   with the residual rational arithmetic discharged by `norm_num`. **No `native_decide`.**
+
+   This became the critical path when PNT's `LogTables` was rejected. It is what unblocks `e^γ`, and
+   `e^γ` gates *every* numeric step in the paper (V1–V5) — including the ones that look trivial.
+   Without it, roughly 46 primes below 199 each need a hand-rolled lemma.
+
+3. 🔴 **Then `e^γ` to 4+ dp**, using (2) to supply the leaf `log` bounds and re-deriving the
+   Euler–Maclaurin argument of PNT's `EulerMascheroniBounds.lean` (whose *structure* is clean Lean —
+   only its leaves are dirty). Target: `γ ∈ [0.577215, 0.577216]`, i.e. `e^γ` to ~6 dp.
+
+*(The Apache-2.0 copy in (1) was approved by the maintainer and has been carried out. Items (2) and
+(3) need no further permission — they are original work built on Mathlib alone.)*
