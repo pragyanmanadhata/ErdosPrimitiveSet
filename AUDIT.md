@@ -13,6 +13,54 @@ ours. MISSING = we build it or we route around it.
 
 ---
 
+## ⚠️ Provenance and what is machine-verified
+
+This audit was produced by parallel agents grepping the pinned tree, then re-checked by adversarial
+verifiers, then **spot-verified by me with the compiler.** Treat the three tiers differently:
+
+**Tier 1 — MACHINE-VERIFIED (I compiled these against pinned Mathlib; they are facts).**
+Two probe files elaborated cleanly. Confirmed:
+`tsum_subtype` · `ENNReal.summable` · `ENNReal.tsum_eq_iSup_sum` · `ENNReal.tsum_le_tsum` ·
+`ENNReal.tsum_toReal_eq` · `ENNReal.tsum_mono_subtype` · `ENNReal.tsum_biUnion` ·
+`ENNReal.tsum_fiberwise` · `ENNReal.summable_toReal` · `ENNReal.sum_le_tsum` · `lintegral_tsum` ·
+`EulerProduct.summable_and_hasSum_smoothNumbers_prod_primesBelow_geometric` (**and that the
+look-alike `prod_primesBelow_geometric_eq_tsum_smoothNumbers` really does demand `Summable ⇑f`,
+which is false for `1/n` — the trap in §3 is real**) · `Nat.smoothNumbers` · `Nat.mem_smoothNumbers'` ·
+`Nat.primesBelow` · `Nat.factoredNumbers` · `Nat.equivProdNatSmoothNumbers` · `Nat.minFac` ·
+`Nat.primeFactors` · `Nat.factorization` · `ArithmeticFunction.cardFactors` ·
+`Nat.ordProj_mul_ordCompl_eq_self` · `Nat.Primes` · `Nat.decidablePrime` · `primorial` **(root, NOT
+`Nat.primorial` — that does not elaborate)** · `bertrand_main_inequality` **(root)** ·
+`Real.eulerMascheroniConstant` · `Real.exp_one_lt_d9` · `Real.abs_log_sub_add_sum_range_le` ·
+`Real.log_two_gt_d9` · `Real.arctan_one` · `integral_one_div_one_add_sq` · `schnirelmannDensity`.
+
+Also machine-verified:
+* **`example : erdosConstant = erdosSum {p : ℕ | p.Prime} := rfl` COMPILES.** The index-type bridge is
+  definitional.
+* **`erdosSum` monotonicity is a one-liner:** `ENNReal.tsum_mono_subtype _ h`. The `ℝ≥0∞` design choice
+  is vindicated by the compiler, not by argument.
+* **The γ bound claim is TRUE.** Pinned Mathlib contains *only* `one_half_lt_eulerMascheroniConstant`
+  (`1/2 < γ`) and `eulerMascheroniConstant_lt_two_thirds` (`γ < 2/3`), plus `O(1/n)`-converging
+  sequence bounds. So `e^γ ∈ (1.649, 1.948)` against a true `1.781…`. Risk R2 below is real.
+
+**Tier 2 — GREP-VERIFIED, adversarially re-checked, but NOT compiled.** Everything else with a
+`file:line`. High confidence; the verifiers found and corrected real errors (false `MISSING`s, the
+`Nat.primorial` name, PNT+ files that are unproved blueprint stubs).
+
+**Tier 3 — ASSERTED, NOT VERIFIED. Do not act on these without checking.**
+* Anything about **`girving/interval`** — Lean version, `native_decide` usage. The verifier explicitly
+  flagged the tactic names as unconfirmable. **Marked UNVERIFIED throughout.**
+* The **cost/feasibility estimates** (kernel-step counts, digit counts, "XL", "a day not a week").
+  These are informed engineering judgement, not measurements.
+* The claim that **PNT+ files "port mechanically"** — plausible, untested.
+
+> **Methodological warning that cost us a wrong verdict.** *Grep proves existence; it cannot prove
+> absence.* Mathlib generates many names via `@[to_additive]`, so the additive name **never appears
+> in source**. `rg "theorem tsum_subtype"` returns **nothing**, yet `tsum_subtype` exists and
+> elaborates. The first pass recorded it MISSING and was wrong. **Before writing MISSING anywhere,
+> try to elaborate the name in a probe file.**
+
+---
+
 ## 0. Executive summary — the five things that matter
 
 1. 🔴 **`e^γ` is the binding constraint, and it blocks *everything* numeric.** Mathlib bounds the

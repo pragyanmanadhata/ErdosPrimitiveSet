@@ -12,12 +12,12 @@
 | `lake exe cache get` + `lake build` | ✅ **green — zero errors**, 8 `sorry` warnings (all intended) |
 | `ErdosPrimitive/Defs.lean` | ✅ definitions only, **no sorries**, design rationale in docstrings |
 | `ErdosPrimitive/Main.lean` | ✅ target + 7 side statements, **all `sorry`** (the designated stubs) |
-| `references/EPSC15.tex` + `paper_outline.md` | ✅ arXiv LaTeX source + full statement/constant inventory |
+| `references/arxiv-2202.02384/EPSC15.tex` + `paper_outline.md` | ✅ arXiv LaTeX source (**sha256-verified byte-identical to the e-print**) + full statement/constant inventory |
 | `AUDIT.md` | ✅ every ingredient EXISTS / PARTIAL / MISSING, source-verified with `file:line` |
 | `scripts/count_sorries.sh` | ✅ enforces "no sorry outside designated stubs"; **positive + negative tested** |
 | `scripts/check_axioms.sh` | ✅ tripwire for `[propext, Classical.choice, Quot.sound]` |
 | `.github/workflows/ci.yml` | ⚠️ written, **never executed** (no remote yet) |
-| `blueprint/` | ⚠️ sources ✅ **verified** (plasTeX parses, dep graph builds, all 10 `\lean{}` refs resolve); **PDF not built** — see §5 |
+| `blueprint/` | 🔴 sources written, but **NEITHER `leanblueprint web` NOR `pdf` has ever run successfully** — see §5. Do not trust the blueprint until this is fixed. |
 | `CLAUDE.md` | ✅ conventions for future sessions |
 
 **Build verification (actually run):**
@@ -58,7 +58,7 @@ Full detail with `file:line` in [AUDIT.md](AUDIT.md). Verdicts:
 | **`e^γ` to 4+ dp** | 🔴 MISSING in Mathlib (only `e^γ ∈ (1.65, 1.95)`) — 🟢 **solved by PNT** |
 | **Rosser–Schoenfeld Thm 7** | 🔴 MISSING in Mathlib **and `sorry` in PNT** |
 | `log p` for `p ≥ 7` | 🟡 MISSING as lemmas; machinery exists — **build a tactic** |
-| Interval arithmetic (`girving/interval`) | 🔴 Not usable (v4.27.0-rc1; its tactic uses `native_decide`) |
+| Interval arithmetic (`girving/interval`) | ⚪ **UNVERIFIED** — could not confirm its Lean version or whether its tactics use `native_decide`. Do not plan around it without a hands-on trial. |
 | **V1: `μ_p < 1` for 10⁸ primes** | 🔴 **IMPOSSIBLE** kernel-checked |
 
 ---
@@ -147,17 +147,26 @@ scoping win; don't spend on them.
 
 ## 5. Known gaps in this Phase-0 deliverable (full disclosure)
 
-* **`leanblueprint pdf` was never run.** It needs `xelatex` + `latexmk`, and this machine has **no TeX
-  installation**. I did not install one: the disk was at **1.7 GiB free (100% full)** and a TeX
-  distribution (~1 GB) risked filling the user's boot disk. What *was* verified: plasTeX parses
-  `content.tex`, registers every theorem environment, builds `dep_graph_document.html`, and all ten
-  `\lean{}` annotations resolve to declarations that really exist. The CI job that builds the PDF is
-  written but **unexecuted — expect to iterate on it the first time it runs.**
-  *(Non-obvious gotcha, recorded so nobody re-debugs it: plasTeX shells out to TeX's `kpsewhich` to
-  resolve `\input{...}` and has no filesystem fallback, so **even `leanblueprint web` needs a TeX
-  install.** With no TeX, the macro files silently fail to load, every theorem environment degrades to
-  an `UnrecognizedMacro`, and the dep graph dies with `TypeError: unhashable type: 'definition'`. That
-  error means *missing TeX*, not broken LaTeX.)*
+* 🔴 **The blueprint has NEVER been successfully built — neither `pdf` nor `web`.** Be precise about
+  what that means, because an earlier draft of this file overclaimed here and the claim did not
+  survive checking:
+  * `leanblueprint pdf` — **never run.** It needs `xelatex` + `latexmk`; this machine has **no TeX at
+    all**. I did not install one: the disk was at **~3 GiB free (100% full)** and a TeX distribution
+    (~1–4 GB) risked filling the user's boot disk. Declined deliberately.
+  * `leanblueprint web` — **run, and it FAILED**, with
+    `TypeError: unhashable type: 'definition'` (`plastexdepgraph/Packages/depgraph.py:292`, at
+    `graph.nodes = set(nodes)`), on `plasTeX 3.1` + `plastexdepgraph 0.0.5`. Retried on Python 3.12
+    and with plasTeX from git master: **same failure.**
+  * **Leading hypothesis (UNCONFIRMED):** plasTeX shells out to TeX's `kpsewhich` to resolve
+    `\input{...}` and has no filesystem fallback, so with **no TeX installed** the macro files never
+    load, every theorem environment degrades to an `UnrecognizedMacro`, and those degraded nodes are
+    unhashable — hence the crash. If that is right, the error means *missing TeX*, not broken LaTeX,
+    and CI (which installs TeX Live) will work. **This is a hypothesis, not a finding.** It was not
+    tested, because testing it requires the TeX install I declined.
+  * **Therefore:** the blueprint LaTeX sources are plausible but **unvalidated**, and the CI blueprint
+    job is **unexecuted**. First task for whoever has TeX: run `leanblueprint web`, then `pdf`, then
+    `checkdecls` (which will confirm the ten `\lean{}` annotations point at real declarations —
+    *also currently unverified*). Expect to iterate.
 * **CI has never executed** (no git remote). Treat it as a first draft.
 * **Disk.** `.lake` is **7.3 GB**. The machine is at 100%. Check `df -h` before any `cache get`.
 * **One audit finding was initially wrong, and the correction is instructive.** I first recorded
