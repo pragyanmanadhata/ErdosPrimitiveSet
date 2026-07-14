@@ -1,0 +1,34 @@
+# Lake build artifacts and fetched dependencies
+/.lake/
+# (Older Lake layouts; harmless to keep ignored.)
+/build/
+/lake-packages/
+
+# leanblueprint / plasTeX output
+/blueprint/print/
+/blueprint/web/
+/blueprint/src/*.aux
+/blueprint/src/*.log
+/blueprint/src/*.out
+/blueprint/src/*.fls
+/blueprint/src/*.fdb_latexmk
+/blueprint/src/*.synctex.gz
+/blueprint/src/*.bbl
+/blueprint/src/*.blg
+/blueprint/src/*.pdf
+/blueprint/src/*.toc
+/blueprint/src/*.paux
+/blueprint/src/*.pdfpc
+/docs/
+
+# Python venv for leanblueprint
+/.venv/
+__pycache__/
+
+# Editor / OS
+.DS_Store
+*.olean
+*.ilean
+*.trace
+.vscode/
+.idea/

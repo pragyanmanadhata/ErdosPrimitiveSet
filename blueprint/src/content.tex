@@ -1,0 +1,193 @@
+% The blueprint content.
+%
+% Conventions (leanblueprint):
+%   \lean{Foo.bar}  -- the Lean declaration realising this item
+%   \leanok         -- this item IS done in Lean (definition written / theorem PROVED)
+%   \uses{lab1,...} -- dependencies, which drive the dependency graph
+%   \notready       -- explicitly not ready to be worked on yet
+%
+% PHASE 0 RULE: \leanok goes on DEFINITIONS (they are really written) but on NO PROOF,
+% because every theorem in ErdosPrimitive/Main.lean is currently `sorry`. Do not add
+% \leanok to a theorem until its `sorry` is gone.
+
+\chapter{The statement}
+
+\begin{definition}[Primitive set]\label{def:primitive}
+  \lean{ErdosPrimitive.IsPrimitive}\leanok
+  A set $A \subset \mathbb{Z}_{>1}$ is \emph{primitive} if no member of $A$ divides another;
+  that is, every element is at least $2$, and $a \mid b$ with $a, b \in A$ forces $a = b$.
+\end{definition}
+
+\begin{definition}[Erd\H{o}s weight]\label{def:erdosWeight}
+  \lean{ErdosPrimitive.erdosWeight}\leanok
+  For $n \in \mathbb{N}$ set $f(n) = \dfrac{1}{n \log n}$, valued in $[0, \infty]$.
+
+  We work in $\mathbb{R}_{\ge 0}^\infty$ (Lean's \texttt{ENNReal}) rather than $\mathbb{R}$: every
+  such family is summable, so the sum below is unconditionally meaningful, and a divergent sum is
+  $\infty$ rather than the junk value $0$. See the module docstring of \texttt{Defs.lean}.
+\end{definition}
+
+\begin{definition}[The Erd\H{o}s sum]\label{def:erdosSum}
+  \lean{ErdosPrimitive.erdosSum}\leanok
+  \uses{def:erdosWeight}
+  For $A \subset \mathbb{N}$, $\displaystyle f(A) = \sum_{a \in A} \frac{1}{a \log a}$.
+\end{definition}
+
+\begin{definition}[The Erd\H{o}s constant]\label{def:erdosConstant}
+  \lean{ErdosPrimitive.erdosConstant}\leanok
+  \uses{def:erdosWeight}
+  $\displaystyle f(\mathcal{P}) = \sum_{p \text{ prime}} \frac{1}{p \log p} = 1.6366\ldots$,
+  the value at the primes. (The numerical value is due to a high-precision computation of
+  H.~Cohen, cited in the paper.)
+\end{definition}
+
+\begin{theorem}[Erd\H{o}s primitive set conjecture; Lichtman, Thm 1.2]\label{thm:eps}
+  \lean{ErdosPrimitive.erdos_primitive}
+  \uses{def:primitive,def:erdosSum,def:erdosConstant}
+  \notready
+  For every primitive set $A$,
+  \[ f(A) \;\le\; f(\mathcal{P}). \]
+\end{theorem}
+
+\begin{proof}
+  \uses{thm:evenPS,cor:oddstrong,lem:constant_gt}
+  \notready
+  Split on whether $2 \in A$.
+
+  If $2 \in A$, then primitivity forbids any other even element, so
+  $f(A) = f(2) + \sum_{p > 2} f(A_p) \le f(2) + \sum_{p>2} f(p) = f(\mathcal{P})$ by
+  Corollary~\ref{cor:oddstrong} (every odd prime is Erd\H{o}s strong).
+
+  If $2 \notin A$, Theorem~\ref{thm:evenPS} gives $f(A) < 1.60$, and we conclude with
+  Lemma~\ref{lem:constant_gt}, $f(\mathcal{P}) > 1.60$.
+\end{proof}
+
+\begin{lemma}[$f(\mathcal{P}) > 1.60$]\label{lem:constant_gt}
+  \lean{ErdosPrimitive.erdosConstant_gt}
+  \uses{def:erdosConstant}
+  \notready
+  $f(\mathcal{P}) > 1.60$.
+
+  \textbf{This is load-bearing and it is hard.} The tail of $f(\mathcal{P})$ decays only like
+  $1/\log X$, so partial summation alone would require every prime up to about $e^{24} \approx
+  2.6 \cdot 10^{10}$. A genuine proof needs a moderate partial sum \emph{plus} an explicit
+  Mertens-type lower bound on the tail. See \texttt{AUDIT.md}.
+\end{lemma}
+
+\section{Side statements}
+
+These are the remaining sorried stubs in \texttt{ErdosPrimitive/Main.lean}.
+
+\begin{lemma}[Finiteness]\label{lem:constant_lt_top}
+  \lean{ErdosPrimitive.erdosConstant_lt_top}
+  \uses{def:erdosConstant}
+  \notready
+  $f(\mathcal{P}) < \infty$. Needed for Theorem~\ref{thm:eps} to have content at all.
+\end{lemma}
+
+\begin{lemma}[$f(\mathcal{P}) < 1.637$]\label{lem:constant_lt}
+  \lean{ErdosPrimitive.erdosConstant_lt}
+  \uses{def:erdosConstant}
+  \notready
+  Pins the constant $1.6366\ldots$. \emph{Not} used by Theorem~\ref{thm:eps}.
+\end{lemma}
+
+\begin{lemma}[Index-type bridge]\label{lem:constant_bridge}
+  \lean{ErdosPrimitive.erdosConstant_eq_erdosSum_setOf_prime}
+  \uses{def:erdosSum,def:erdosConstant}
+  \notready
+  $f(\mathcal{P}) = f(\{p : p \text{ prime}\})$, reconciling the sum over the subtype
+  \texttt{Nat.Primes} with the sum over a \texttt{Set}~$\mathbb{N}$.
+\end{lemma}
+
+\begin{theorem}[Real-valued form]\label{thm:eps_real}
+  \lean{ErdosPrimitive.erdos_primitive_real}
+  \uses{thm:eps,lem:constant_lt_top}
+  \notready
+  For primitive $A$, the real series $\sum_{a \in A} 1/(a\log a)$ is summable and bounded by
+  $\sum_p 1/(p \log p)$. The summability half is Erd\H{o}s's 1935 theorem; here it is a
+  \emph{consequence} of Theorem~\ref{thm:eps} plus Lemma~\ref{lem:constant_lt_top}, which is
+  precisely the payoff of working in $\mathbb{R}_{\ge0}^\infty$. (Lean:
+  \texttt{summable\_erdosWeightReal\_of\_isPrimitive} and
+  \texttt{summable\_erdosWeightReal\_primes} carry the two \texttt{Summable} obligations.)
+\end{theorem}
+
+\chapter{Roadmap (Lichtman \S2--\S4)}
+
+Only \S2--\S4 of the paper are on the critical path for Theorem~\ref{thm:eps}; \S5, \S6 and
+Theorem 1.5 are orthogonal. The ladder below is the intended order of work. Nothing here is
+formalized yet.
+
+Throughout, $P(a)$ is the largest prime factor of $a$, $a^* = a/P(a)$, and
+\[ \mathrm{L}_a := \{ ba \in \mathbb{N} \;:\; p \mid b \Rightarrow p \ge P(a) \} \]
+is the set of \emph{L-multiples} of $a$. Write
+$\mu_x := e^{\gamma} \log x \prod_{p<x} \left(1 - \tfrac1p\right)$; Mertens' third theorem says
+$\mu_x \to 1$.
+
+\begin{lemma}[Trichotomy; Lichtman Lem 2.1]\label{lem:trichot}
+  \notready
+  For integers $a, a' > 1$: if $\mathrm{L}_a \cap \mathrm{L}_{a'} \ne \emptyset$ then
+  $a \in \mathrm{L}_{a'}$ or $a' \in \mathrm{L}_a$. Hence the sets $\mathrm{L}_a$ are pairwise
+  disjoint or nested.
+\end{lemma}
+
+\begin{lemma}[Explicit monotone bounds; Lichtman Lem 2.4]\label{lem:monotonic}
+  \uses{lem:trichot}
+  \notready
+  With $m_q := \inf_{p \ge q} \mu_p$ and $M_x := \sup_{y \ge x} \mu_y$,
+  \[
+    m_q \ge \begin{cases} \mu_7 = 0.9242\ldots & q \le 7\\ \mu_{19} = 0.9467\ldots & 7 < q \le 300\\
+      1 - \frac{1}{2(\log q)^2} & q > 300\end{cases}
+    \qquad
+    M_x \le \begin{cases} \mu_2 = 1.235\ldots & x \le 2\\ 1 + \frac{1}{2\log(2\cdot 10^9)^2} & 2 < x \le 2\cdot 10^9\\
+      1 + \frac{1}{2(\log x)^2} & x > 2 \cdot 10^9\end{cases}
+  \]
+
+  \textbf{Two hard inputs.} (i) Rosser--Schoenfeld 1962, Theorem 7 --- the only explicit-constant
+  citation in the paper, and \emph{absent from Mathlib}. (ii) A finite verification that
+  $\mu_p < 1$ for the first $10^8$ odd primes. See \texttt{AUDIT.md}.
+\end{lemma}
+
+\begin{lemma}[Disjointness of $\mathrm{L}_{ac}$; Lichtman Lem 3.1]\label{lem:disjointLac}
+  \uses{lem:trichot}
+  \notready
+  The key new lemma. If $A$ is primitive with all elements composite, $v \in (0,1)$, and
+  $P(a)^{1+v} > a$ for all $a \in A$, then the sets $\mathrm{L}_{ac}$ --- over $a \in A$ and
+  $c \in C_a^v := \{c : p \mid c \Rightarrow p \in [P(a^*), P(a^*)^{1/\sqrt{v}})\}$ --- are
+  pairwise disjoint.
+\end{lemma}
+
+\begin{proposition}[Density bound; Lichtman Prop 3.3]\label{prop:maindensity}
+  \uses{lem:disjointLac,lem:monotonic}
+  \notready
+  The key new ingredient. Under the hypotheses above,
+  $\mathrm{d}(\mathrm{L}_{A_n}) \le \sqrt{v}\, r_q \, \mathrm{d}(\mathrm{L}_n)$, where
+  $r_q = M_q/m_q$. This refines the trivial bound $1$ and quantifies the fact that $A$ contains
+  few elements $a$ with $P(a)$ only slightly less than $a$.
+\end{proposition}
+
+\begin{proposition}[Lichtman Prop 4.2]\label{prop:oddstrong}
+  \uses{prop:maindensity,lem:monotonic}
+  \notready
+  For primitive $A$ and $n \notin A$ with $q = P(n) \ge 3$,
+  \[ f(A_n) \;\le\; \frac{\pi}{4}\,\frac{M_q}{m_q^2}\, e^{\gamma}\, \mathrm{d}(\mathrm{L}_n). \]
+  The factor $\pi/4$ arises as $\int_0^1 \frac{dv}{2\sqrt{v}\,(1+v)} = \frac{\pi}{4}$.
+\end{proposition}
+
+\begin{corollary}[Every odd prime is Erd\H{o}s strong; Lichtman Thm 1.3 / Cor 4.3]\label{cor:oddstrong}
+  % NO \lean{...} here: there is no Lean declaration for this yet. (It must NOT be tagged with
+  % ErdosPrimitive.erdos_primitive -- that is Theorem 1.2, a different statement.)
+  \uses{prop:oddstrong}
+  \notready
+  For primitive $A$ and any prime $p > 2$, $f(A_p) \le f(p)$; quantitatively
+  $f(A_p) < 0.901\, f(p)$ when $p \notin A$.
+
+  (Whether $p = 2$ is Erd\H{o}s strong remains \emph{open}.)
+\end{corollary}
+
+\begin{theorem}[The case $2 \notin A$; Lichtman Thm 4.4]\label{thm:evenPS}
+  \uses{cor:oddstrong}
+  \notready
+  For any primitive set $A$ with $2 \notin A$, we have $f(A) < 1.60$. (The proof gives
+  $f(A) \le 2(C_1 + C_2) \le 1.595$, with $C_1 = 0.5463\ldots$ and $C_2 = 0.251135\ldots$.)
+\end{theorem}

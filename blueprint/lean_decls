@@ -1,0 +1,10 @@
+ErdosPrimitive.IsPrimitive
+ErdosPrimitive.erdosWeight
+ErdosPrimitive.erdosSum
+ErdosPrimitive.erdosConstant
+ErdosPrimitive.erdos_primitive
+ErdosPrimitive.erdosConstant_gt
+ErdosPrimitive.erdosConstant_lt_top
+ErdosPrimitive.erdosConstant_lt
+ErdosPrimitive.erdosConstant_eq_erdosSum_setOf_prime
+ErdosPrimitive.erdos_primitive_real

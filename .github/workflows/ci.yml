@@ -1,0 +1,120 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# Cancel superseded runs on the same ref.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build (Lean ${{ github.ref_name }})
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Installs elan and the toolchain named in ./lean-toolchain (leanprover/lean4:v4.32.0).
+      - name: Install elan
+        uses: leanprover/lean-action@v1
+        with:
+          # lean-action runs `lake exe cache get` and `lake build` for us, but we want to
+          # control the steps explicitly (see below), so disable its build.
+          build: false
+          use-mathlib-cache: false
+
+      # Cache the Mathlib oleans keyed on the exact Mathlib revision from lake-manifest.json,
+      # so a run that does not bump Mathlib restores instantly instead of re-downloading ~7 GB.
+      - name: Compute Mathlib revision
+        id: mathlib
+        run: |
+          REV=$(jq -r '.packages[] | select(.name=="mathlib") | .rev' lake-manifest.json)
+          echo "rev=$REV" >> "$GITHUB_OUTPUT"
+          echo "Mathlib pinned at $REV"
+
+      - name: Cache .lake
+        uses: actions/cache@v4
+        with:
+          path: .lake
+          key: lake-${{ runner.os }}-${{ hashFiles('lean-toolchain') }}-${{ steps.mathlib.outputs.rev }}
+          restore-keys: |
+            lake-${{ runner.os }}-${{ hashFiles('lean-toolchain') }}-
+
+      - name: Fetch Mathlib olean cache
+        run: lake exe cache get
+
+      # THE GATE: the build must succeed with ZERO ERRORS.
+      # `sorry` produces a *warning*, not an error, so a sorried project still builds green --
+      # which is exactly what we want during Phase 0/1. We do NOT pass -DwarningAsError=true.
+      - name: Build
+        run: lake build
+
+      # Enforce: no `sorry` outside the designated stub files.
+      - name: Check sorry placement
+        run: ./scripts/count_sorries.sh
+
+      # Report the axiom footprint. Non-blocking while the proof is incomplete:
+      # `--allow-sorry` downgrades sorryAx to a warning but still FAILS on any *other*
+      # stray axiom -- so this catches an accidental `axiom` declaration today, and becomes
+      # the completion tripwire once the sorries are gone.
+      - name: Check axioms
+        run: ./scripts/check_axioms.sh --allow-sorry
+
+  blueprint:
+    name: Blueprint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      # NOTE on the package list (each item is load-bearing; do not trim):
+      #   texlive-xetex     -- latexmkrc sets $pdflatex = 'xelatex'; without this, NO PDF.
+      #   texlive-latex-extra / -recommended -- unicode-math, mathtools, geometry.
+      #   texlive-fonts-recommended  -- Latin Modern Math, required by unicode-math.
+      #   graphviz + libgraphviz-dev -- pygraphviz is a hard dep of plastexdepgraph and is
+      #                                 built from source by pip; it FAILS without the headers.
+      #   kpsewhich (in texlive-base) -- plasTeX shells out to it to resolve \input{...};
+      #                                 with no TeX at all, even `leanblueprint web` cannot run.
+      - name: Install TeX + graphviz
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            texlive-latex-base texlive-latex-recommended texlive-latex-extra \
+            texlive-fonts-recommended texlive-xetex texlive-science \
+            latexmk graphviz libgraphviz-dev
+
+      - name: Install leanblueprint
+        run: pip install -r blueprint/requirements.txt
+
+      # Builds blueprint/print/print.pdf. Does NOT require Lean, so it is fast and
+      # independent of the build job.
+      #
+      # ⚠️ UNVERIFIED: this job has never actually run. The Phase-0 dev machine had no TeX
+      # installation and too little free disk (1.7 GiB) to add one safely, so `leanblueprint pdf`
+      # could not be exercised locally. The blueprint *sources* ARE verified: plasTeX parses
+      # content.tex, registers every theorem environment, and builds the dependency graph
+      # (see STATUS.md). Expect to iterate on this job the first time it runs.
+      - name: Build blueprint PDF
+        run: leanblueprint pdf
+
+      - name: Build blueprint web (dependency graph)
+        run: leanblueprint web
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: blueprint-web
+          path: blueprint/web
+          if-no-files-found: warn
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: blueprint-pdf
+          path: blueprint/print/print.pdf
+          if-no-files-found: error
