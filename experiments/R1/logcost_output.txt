@@ -1,0 +1,36 @@
+# LogCost.lean — measured result (fresh run of the committed file)
+#
+# Command:  lake env lean experiments/R1/LogCost.lean
+# Toolchain: leanprover/lean4:v4.32.0, Mathlib v4.32.0
+# EXIT=0
+#
+# All 8 one-sided log bounds compile; #count_heartbeats = 15 for every one (well under the
+# 4,000,000 cap); #print axioms = the standard three for every one. No native_decide.
+
+Used 15 heartbeats, which is less than the current maximum of 4000000.
+Used 15 heartbeats, which is less than the current maximum of 4000000.
+Used 15 heartbeats, which is less than the current maximum of 4000000.
+Used 15 heartbeats, which is less than the current maximum of 4000000.
+Used 15 heartbeats, which is less than the current maximum of 4000000.
+Used 15 heartbeats, which is less than the current maximum of 4000000.
+Used 15 heartbeats, which is less than the current maximum of 4000000.
+Used 15 heartbeats, which is less than the current maximum of 4000000.
+'lc_log_two_gt_d6' depends on axioms: [propext, Classical.choice, Quot.sound]
+'lc_log_two_lt_d6' depends on axioms: [propext, Classical.choice, Quot.sound]
+'lc_log_two_gt_d9' depends on axioms: [propext, Classical.choice, Quot.sound]
+'lc_log_two_lt_d9' depends on axioms: [propext, Classical.choice, Quot.sound]
+'lc_log_9973_gt_d6' depends on axioms: [propext, Classical.choice, Quot.sound]
+'lc_log_9973_lt_d6' depends on axioms: [propext, Classical.choice, Quot.sound]
+'lc_log_9973_gt_d9' depends on axioms: [propext, Classical.choice, Quot.sound]
+'lc_log_9973_lt_d9' depends on axioms: [propext, Classical.choice, Quot.sound]
+
+# ---- wall time ----
+# Not reported: host wall-clock was unreliable this session (system load spiked >100 from
+# unrelated processes; `import Mathlib` alone ranged 423 s .. 7431 s across runs). The
+# load-independent signal is `user` time -- an earlier run of import + these theorems was
+# ~12 s user, dominated by the Mathlib import; the theorems are sub-second and flat in the
+# series length n (see Scale.lean / scale_output.txt: n = 5..80 all give 15 heartbeats).
+#
+# ---- negative control (separate run) ----
+# The FALSE bound `0.6931472 < Real.log 2` correctly FAILS ("linarith failed to find a
+# contradiction"), confirming the bounds are genuine, not vacuous.
