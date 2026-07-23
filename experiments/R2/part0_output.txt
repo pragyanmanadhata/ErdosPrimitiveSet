@@ -1,0 +1,105 @@
+R2 Part 0 — convention pin and honest constants
+======================================================================
+e^gamma = 1.781072417990198
+
+Confirm  mu_q(strict) = nu_q(nonstrict) * q/(q-1)  at primes:
+     q     mu_q(strict)    nu_q(nonstrict)      mu/nu    q/(q-1)
+     2     1.2345453249     0.617272662451        2.0        2.0
+     3   0.978354022706     0.652236015137        1.5        1.5
+     5   0.955508491435     0.764406793148       1.25       1.25
+     7   0.924215171832     0.792184432999  1.1666667  1.1666667
+    23   0.955090881478     0.913565190979  1.0454545  1.0454545
+   101   0.988991747497     0.979199749997       1.01       1.01
+
+Left-limit transfer at q=101:  lim_(y up q) nu_y = 0.988991747497, mu_q(strict) = 0.988991747497  -> agree (no constant loss on M side)
+
+sup_{x >= x1} |f_x - 1| * log x   (numeric sup over reals; argmax shown)
+        x1 |                  STRICT mu |        NON-STRICT nu (=exp E3) |   |E3| log x (nonstrict)
+         2 |    0.404390421 @x=     7.0 |    0.404390421 @x=       7.0 |    0.469490639
+         7 |    0.404390421 @x=     7.0 |    0.404390421 @x=       7.0 |   0.4533212605
+        30 |   0.2236512769 @x=    31.0 |   0.2236512769 @x=      31.0 |   0.2312668625
+       100 |   0.1591092124 @x=   113.0 |   0.1591092124 @x=     113.0 |   0.1618484112
+       300 |  0.07556625524 @x=   317.0 |  0.07556625524 @x=     317.0 |  0.07606641203
+      1000 |  0.04328860802 @x=  1129.0 |  0.04328860802 @x=    1129.0 |  0.04342245419
+     10000 |  0.01479855081 @x= 10343.0 |  0.01479855081 @x=   10343.0 |  0.01481040875
+    100000 | 0.004470270424 @x=102679.0 | 0.004470270424 @x=  102679.0 | 0.004471136524
+
+Interval recheck of the two headline sups:
+  strict  |mu_2 - 1| log 2  = [0.1625744307, 0.1625744307]  (mu_2=1.2345453)
+  nonstr  |nu_7 - 1| log 7  = [0.404390421, 0.404390421]  (nu_7=0.79218443)
+
+m_q side: inf over PRIMES p >= q  (strict mu_p vs non-strict nu_p; they DIFFER by p/(p-1))
+       q    inf strict mu_p   inf nonstrict nu_p      ratio
+       3       0.9242151718         0.6522360151    1.41699
+       7       0.9242151718          0.792184433    1.16667
+      23       0.9550908815          0.913565191    1.04545
+     100       0.9749711648         0.9663431014    1.00893
+    1000       0.9947225691         0.9938415039    1.00089
+
+READING (the convention resolved):
+  * M side (sup over REALS y >= x): strict mu and non-strict nu AGREE -- both ~0.404 at
+    x1 <= 7 (strict reaches it at x=7^+, where mu = nu_7), decaying to ~0.0045 at x1=1e5.
+    The '0.163 (strict, at x=2)' the mission expected is |mu-1|logx AT the prime x=2 only;
+    the SUP over reals is larger (~0.404) because mu dips below 1 just past 7.
+  * m_q side (inf over PRIMES): strict mu_p and non-strict nu_p DIFFER by p/(p-1); the
+    paper's m_q uses strict mu_p, the vendored E3 gives nu_p, so this side costs a real
+    p/(p-1) correction (factor 2 at p=2, negligible for large p).
+  * The honest ACHIEVABLE constant at x1=1e5 is ~0.0045 -- far below C*(1e5)=0.049. So the
+    verdict is NOT about the honest constant; it is about PROVABILITY from in-tree inputs,
+    whose best route yields ~2.1 (r2.py). The convention gap is a small-x1 artifact.
+
+Part 1 — feasibility ladder (re-derived from the TeX chain; nothing inherited)
+==============================================================================
+  paper-faithful B0 = 2(C1+C2)|_M=1 = 1.59317867  (mu_23 tail, r2.py)
+  f(A) <= B0 * M,  M = 1 + <bound at cutoff T>.
+
+  Target M* = RHS/B0, and the order-1 / order-2 constant it permits at cutoff T:
+                                    target         M*         M*-1
+            reproduce Thm 4.4  f(A) < 1.60  1.0042816   0.00428159
+     close conjecture   f(A) < f(P)=1.6366  1.0272545    0.0272545
+
+  (R1/the mission use M* ~ 1.033 == C ~ 0.38 at 1e5. That is the close-conjecture target
+   but with R1's *tightened* B0~1.584 (mu_31 tail); the paper-faithful value is M*=1.0272,
+   C*=0.314 at 1e5. Both are re-derived, not inherited; the discrepancy is B0 mu_23 vs mu_31.)
+
+  Ladder: minimal cutoff T so that a bound with the given (order, constant) gives M <= M*.
+          order-1: C/log T <= M*-1  ->  log T >= C/(M*-1)
+          order-2: D/log^2 T <= M*-1 -> log T >= sqrt(D/(M*-1))
+                              target ord   const  min log T        min T  log10 pi(T)  feasible?
+      reproduce Thm 4.4  f(A) < 1.60   1    0.05     11.678     1.179e+5        4.004        YES
+      reproduce Thm 4.4  f(A) < 1.60   1     0.1     23.356    1.391e+10        8.775         no
+      reproduce Thm 4.4  f(A) < 1.60   1    0.16     37.369    1.695e+16        14.66         no
+      reproduce Thm 4.4  f(A) < 1.60   1    0.38     88.752       e88.75         36.6         no
+      reproduce Thm 4.4  f(A) < 1.60   1     0.5     116.78       e116.8        48.65         no
+      reproduce Thm 4.4  f(A) < 1.60   1    2.14     499.81       e499.8        214.4         no
+      reproduce Thm 4.4  f(A) < 1.60   1     9.0     2102.0      e2102.0        909.6         no
+      reproduce Thm 4.4  f(A) < 1.60   2     0.1     4.8328        125.6        1.415        YES
+      reproduce Thm 4.4  f(A) < 1.60   2     0.5     10.806     4.934e+4        3.659        YES
+      reproduce Thm 4.4  f(A) < 1.60   2     1.0     15.283     4.337e+6        5.453         no
+      reproduce Thm 4.4  f(A) < 1.60   2     4.4     32.057     8.36e+13        12.42         no
+      reproduce Thm 4.4  f(A) < 1.60   2     9.0     45.848       e45.85        18.25         no
+      reproduce Thm 4.4  f(A) < 1.60   2    13.0     55.102        e55.1        22.19         no
+
+  close conjecture   f(A) < f(P)=1.6   1    0.05     1.8346        6.262       0.5332        YES
+  close conjecture   f(A) < f(P)=1.6   1     0.1     3.6691        39.22        1.029        YES
+  close conjecture   f(A) < f(P)=1.6   1    0.16     5.8706        354.5        1.781        YES
+  close conjecture   f(A) < f(P)=1.6   1    0.38     13.943     1.136e+6        4.911        YES
+  close conjecture   f(A) < f(P)=1.6   1     0.5     18.346     9.276e+7        6.704         no
+  close conjecture   f(A) < f(P)=1.6   1    2.14     78.519       e78.52        32.21         no
+  close conjecture   f(A) < f(P)=1.6   1     9.0     330.22       e330.2        140.9         no
+  close conjecture   f(A) < f(P)=1.6   2     0.1     1.9155         6.79       0.5496        YES
+  close conjecture   f(A) < f(P)=1.6   2     0.5     4.2832        72.47        1.228        YES
+  close conjecture   f(A) < f(P)=1.6   2     1.0     6.0573        427.2        1.848        YES
+  close conjecture   f(A) < f(P)=1.6   2     4.4     12.706     3.297e+5        4.414        YES
+  close conjecture   f(A) < f(P)=1.6   2     9.0     18.172     7.798e+7        6.633         no
+  close conjecture   f(A) < f(P)=1.6   2    13.0      21.84     3.055e+9        8.146         no
+
+  BREAK-EVENS at the pi(T)<=1e5 boundary (T~1.3e6, log T~14.08), close-conjecture target:
+    order-1:  C <= (M*-1) log T = 0.3837   (mission's ~0.38)
+    order-2:  D <= (M*-1) log^2 T = 5.403   (mission's ~4.4; RS gives D=0.5, ~10.8x tighter than needed)
+
+  IN-TREE ROUTES (from r2.py, verified): best route (a, finite E1) -> C ~ 2.14 (order-1 LIMIT).
+    2.14 vs order-1 break-even 0.38  ->  5.63x too large  (RED even at the LOOSE target)
+    2.14 vs strict target C*(1.60)=0.049 -> 43.7x too large
+    Route (b, direct E2p) -> C ~ 9.0 (order-1 limit). Both routes are order-1 with a large
+    constant; NO in-tree route reaches order-2 or a small order-1 constant.

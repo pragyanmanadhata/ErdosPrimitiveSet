@@ -1,6 +1,6 @@
-# STATUS — end of Phase 0 (+ approved PNT vendoring)
+# STATUS — Phase 0 complete; R2 analytic go/no-go finished
 
-**Date:** 2026-07-13 · **Phase:** 0 complete; first Phase-1 action taken (Mertens vendored).
+**Date:** 2026-07-15 · **Phase:** 0 complete; Mertens vendored; analytic R2 verdict **RED**.
 **Proofs attempted on the target:** none, by design.
 
 ---
@@ -20,7 +20,8 @@
 | `.github/workflows/ci.yml` | ⚠️ written, **never executed** (no remote yet) |
 | `blueprint/` | 🔴 sources written, but **NEITHER `leanblueprint web` NOR `pdf` has ever run successfully** — see §5. Do not trust the blueprint until this is fixed. |
 | **`ErdosPrimitive/Vendor/PNT/`** | ✅ Mertens 1st/2nd/3rd vendored from PrimeNumberTheoremAnd (Apache-2.0), building green on v4.32.0, **`#print axioms` = `[propext, Classical.choice, Quot.sound]`**. Reproducible via `scripts/vendor_pnt.py`. |
-| **`experiments/R1/`** | ✅ **NEW** — go/no-go probe for verified numerics. `r1.py` (cutoff solver, reproduces the paper), `LogCost.lean` (kernel-clean log-cost probe, axiom-clean), `report.md` (verdict 🟡), `A1_A2_inputs.md` (TeX ↔ vendored). **Retires the "10⁸ primes" framing of R1.** |
+| **`experiments/R1/`** | ✅ Go/no-go probe for verified numerics. Its log-cost measurement survives; its claimed paper reproduction and \(C\lesssim0.38\) target are corrected by R2 below. |
+| **`experiments/R2/`** | 🔴 **Analytic go/no-go completed (all 5 parts).** `r2.py` (audit/routes) + `r2_part0.py` (convention/ladder), both intervals-checked. Pins the strict/non-strict convention; re-derives the requirement at **both** targets (`C*=0.0493` strict Thm-4.4, `0.314` close-conjecture); audits the vendor (`E₃` witness `13.00`, not `9`); shows all in-tree routes are order-1 with `C≥2.14`; and surveys PNT+ (every effective bound `sorry` or `native_decide`). **RED at both targets.** |
 | `CLAUDE.md` | ✅ conventions for future sessions |
 
 **Build verification (actually run):**
@@ -58,42 +59,39 @@ Full detail with `file:line` in [AUDIT.md](AUDIT.md). Verdicts:
 | **Natural density** | 🔴 MISSING — *structural*; recommend routing around it |
 | **Mertens (Mathlib)** | 🔴 MISSING *entirely* (the one `rg -i mertens` hit is an unrelated algebra TODO) |
 | **Mertens (vendored from PNT+)** | ✅ **IN-TREE, AXIOM-CLEAN** — incl. the explicit error bound `Mertens.E₂p.abs_le` |
-| **`e^γ` to 4+ dp** | 🔴 **STILL MISSING & NOW THE LIVE BLOCKER.** Mathlib gives only `e^γ ∈ (1.65, 1.95)`; PNT's bounds are `native_decide`-contaminated and were **rejected**. See R2. |
+| **`e^γ` to 4+ dp** | 🔴 **STILL MISSING.** Mathlib gives only `e^γ ∈ (1.65, 1.95)`; PNT's bounds are `native_decide`-contaminated and were **rejected**. See risk R2 below (distinct from Experiment R2). |
 | **Rosser–Schoenfeld Thm 7** | 🔴 MISSING in Mathlib **and `sorry` in PNT** |
-| `log p` for `p ≥ 7` | 🟡 MISSING; atanh machinery exists — **build a kernel-clean tactic. THIS IS NOW THE #1 INFRASTRUCTURE ITEM** (it unblocks `e^γ`). |
+| `log p` for `p ≥ 7` | 🟡 MISSING; atanh machinery exists. Build a kernel-clean tactic if R3 gains an analytic input; it then unblocks `e^γ`. |
 | Interval arithmetic (`girving/interval`) | ⚪ **UNVERIFIED** — could not confirm its Lean version or whether its tactics use `native_decide`. Do not plan around it without a hands-on trial. |
-| **V1: `μ_p < 1` for 10⁸ primes** | 🔴 **IMPOSSIBLE** kernel-checked |
+| **V1: `μ_p < 1` finite prefix** | 🔴 Original \(10^8\) scale is impossible; R2's faithful \(10^5\) handoff is \(9592\) primes and only conditionally plausible. |
 
 ---
 
 ## 3. Top 5 risks
 
-### ✅ R1 — RETIRED by experiment. The "10⁸ primes" fear was a mis-scoping.
-Full write-up in [`experiments/R1/report.md`](experiments/R1/report.md); inputs in
-`experiments/R1/A1_A2_inputs.md`. `experiments/R1/r1.py` reproduces the paper's Theorem 4.4 exactly
-(`q*=23`, `C₁=0.5463`, `C₂=0.2455`, `B=1.5836<1.595`) and then answers the question the paper never
-asks — *what cutoff `T` does the argument actually need?*
+### ✅ R1 — finite-cost fear retired, but its analytic target was corrected by R2.
+Full write-up in [`experiments/R1/report.md`](experiments/R1/report.md); the independent correction is
+[`experiments/R2/report.md`](experiments/R2/report.md).
 
-* With the paper's own (Rosser–Schoenfeld) constants, **`T ≈ 50` primes** already closes it — the
-  paper's `10⁸` is ~7 orders of magnitude more than its own argument requires (it is inherited from
-  Lichtman–Pomerance, where the computation served a different purpose).
-* One certified kernel-clean `Real.log p` bound at 1e-9 costs **≈ 15 heartbeats, sub-second CPU, and
-  is flat in precision** (`experiments/R1/LogCost.lean`, all 8 bounds axiom-clean, negative control
-  fails as it should). So `π(T) × cost` is minutes, not CI-hours.
+R1 correctly established that one kernel-clean `Real.log p` bound is cheap in its probe (15 reported
+heartbeats per one-sided bound), and that the paper's \(10^8\)-prime cutoff is a tunable precision
+choice rather than a logical requirement. That part survives.
 
-**So the finite check is not the constraint, under any adequate error model.** The Phase-0 analysis
-of R1 (the 25-bit ceiling / 8.7·10⁸-digit denominator / 10¹²-step replay) described the cost of the
-*paper's oversized* `T = 2·10⁹`, which we now know we never need.
+Three R1 conclusions do **not** survive the independent TeX re-derivation:
 
-**What R1 *did* surface — the live blocker, folded into R2/R3 below:** the cutoff is tiny only with an
-`O(1/log²x)` (or honest `O(1/log x)`) bound on `μ_x`. The vendored Mertens gives `O(1/log x)` with
-constant `≈ 9`, which alone forces `T ≈ 10¹⁵⁰`. But `9` is **≈ 55× too crude** — the true
-`sup|μ_x−1|·log x ≈ 0.16`, and feasibility needs only `≲ 0.38`. The crudeness comes entirely from
-`E₃.abs_le` routing through Mertens-2nd (`E₂p`) instead of bounding the product directly. **So the
-real task is an *effective, honest* constant for the already-vendored `O(1/log x)` bound — bounded
-work, strictly smaller than "Rosser–Schoenfeld from scratch".**
+* Its “paper reproduction” used a sharper suffix minimum and obtained \(C_2=0.24548\), whereas the
+  TeX prints \(C_2=0.251135\). The sanity check only tested \(B<1.5955\), so it did not detect this.
+* It identified the strict paper product \(\prod_{p<x}\) with vendored \(E_3\)'s
+  \(\prod_{p\le x}\). The identity fails at primes; a left-limit transfer repairs it.
+* Its \(C\lesssim0.38\) target bypassed Theorem 4.4's \(1.60\) endpoint and compared with an
+  uncertified \(f(\mathcal P)\approx1.6366\). At \(T=10^6\) the actual rerouted ceiling is only
+  \(0.3765352\), and \(C=0.38\) already fails. The unchanged chain's ceiling is \(0.0591523\) there,
+  or **\(0.0492936\) at R1's declared \(T=10^5\) feasibility bar**.
 
-### 🟡 R2 — `e^γ` blocks the numerics, but R1 shows the bar is LOWER than feared.
+The finite fleet remains secondary, but it is not automatically “minutes”: R1 also showed that its
+15-heartbeat counter under-measures kernel checking, and it never ran a large fleet end to end.
+
+### 🟡 R2 — `e^γ` remains missing, but it is downstream of RED risk R3.
 Mathlib gives only `1/2 < γ < 2/3`, i.e. `e^γ ∈ (1.6487, 1.9477)` (width ~0.3); we need it tighter.
 Every `μ_x` carries an `e^γ`, so the numeric verifications need it pinned down.
 
@@ -117,26 +115,56 @@ Bool certificate with `native_decide` (no kernel fallback). So PNT's `hγ_lo`/`h
 axiom set and are **unusable**. The Phase-0 audit's "sorry-free, Mathlib-only, drop-in" verdict was
 **wrong on all three counts**, and it is corrected in `AUDIT.md` §4b.
 
-**Revised mitigation (now the project's #1 infrastructure item):** build a **kernel-clean `log p`
+**Revised mitigation (only after the R3 analytic blocker is resolved):** build a **kernel-clean `log p`
 tactic** on Mathlib's atanh series (`Real.sum_range_le_log_div` / `Real.log_div_le_sum_range_add`,
 `Analysis/SpecialFunctions/Log/Deriv.lean:320, 342` — geometric convergence, residual arithmetic by
 `norm_num`). Then re-derive `e^γ` using the *structure* of PNT's Euler–Maclaurin argument, which is
-ordinary clean Lean — only its leaves were dirty. **This is original work, needs no permission, and
-unblocks everything numeric.**
+ordinary clean Lean — only its leaves were dirty. This is original work and needs no permission, but
+it no longer determines viability: R3 does.
 
-### 🟡 R3 — the effective `μ_x` bound. **R1 shrank this from "RS Thm 7" to "one honest constant".**
-Rosser–Schoenfeld Theorem 7 (the paper's only explicit-prime-bound citation) is MISSING from Mathlib
-and `sorry` in PNT; proving it *as stated* needs an effective zero-free region for `ζ`, realistically
-multi-person-year. **But R1 shows we do not need it as stated, and not even its `O(1/log²x)` order.**
+### 🔴 R3 — effective `μ_x` bound: **R2 completed (all 5 parts), verdict RED, robust to target.**
+Full derivation: [`experiments/R2/report.md`](experiments/R2/report.md); checkers `r2.py`
+(audit/routes) + `r2_part0.py` (convention/ladder), both ending `ALL OUTWARD-ROUNDED ASSERTIONS
+PASSED`.
 
-What the finite check actually needs beyond its cutoff `T` is `|μ_x − 1| ≤ C/log x` (order **1**) with
-an honest `C ≲ 0.38`. The vendored `Mertens.E₃.bound` *already* proves the `O(1/log x)` order; what is
-missing is an explicit small constant. The vendored `E₃.abs_le` yields `C ≈ 9` (55× too crude) only
-because it detours through Mertens-2nd (`E₂p`). **The task is therefore: bound `E₃` (the product /
-Mertens-3rd error) directly and extract an effective constant `≲ 0.38`.** That is bounded, Mathlib-only
-work — the asymptotic is done; only the constant is open.
-**Next experiment (named in the R1 report):** read `Mertens.E₃.abs_le`'s proof, extract or re-derive its
-constant, and check it lands `≲ 0.38`. That single number flips the numerics verdict GREEN or RED.
+**Convention pinned (Part 0).** The paper's `μ_x` is `∏_{p<x}` (strict); the vendored `E₃` gives
+`ν_x = ∏_{p≤⌊x⌋}` (non-strict), `μ_q = ν_q·q/(q-1)`. On the **M-side** (sup over reals) the two
+**agree** (left-limit transfer, no constant loss); only the **m_q-side** (inf over primes) differs by
+`p/(p-1)`. The honest achievable constant at `x1=10⁵` is `≈0.0045` in both conventions — far *below*
+the requirement — so the verdict is about **provability, not the truth**. (This also corrects R1's
+"honest 0.16": the true sup over reals is `0.404` at `x=7⁺`, in both conventions.)
+
+**RED holds at BOTH defensible targets (Part 1 ladder).** With `B₀ = 1.5931787` (paper-faithful):
+* reproduce Thm 4.4 (`f(A)<1.60`): `C* = 0.04929` (order-1) at `x1=10⁵`;
+* close the conjecture (`f(A)<f(P)=1.6366`): `C* = 0.31378`; the mission's/R1's `0.38` is this target
+  at the `π(T)≤10⁵` boundary (`0.384`), with R1's tightened `B₀≈1.584`. Order-2 break-even is `D≤5.4`
+  (RS's `1/2` is ~11× tighter than needed).
+
+**No in-tree route reaches even the loose target** (all order-1 with large constants; none reaches
+order-2):
+* direct `E₂p.abs_le`: `C=13.65` at `10⁵` (order-1 limit `9.00`);
+* best tightened route (a), finite `E₁` through `10⁴`: `C=2.355` (limit `2.14`) — **5.6× over the
+  loose break-even, 44× over the strict `C*`**;
+* `E₃.abs_le`'s literal witness is `13.003` (not `9`, which is only the `E₂p` coefficient);
+* threshold trade (route c) needs `~e^502` primes.
+
+**Route (a) cancellation, precisely blocked (Part 3a).** The `E'`-cancellation identity holds exactly
+(`E₂p = δ/log x − ∫δ/(t log²t)`, `δ = E₁p+E'`), but the tree has **no** effective `δ`-bound and **not
+even a statement that `E₁p` converges** — only `E₁p.le/ge` (crude) and `E₁p.bounded : ∃c` (ineffective).
+That absence is the finding.
+
+**PNT+ survey, RED (Part 3b).** Surveyed the fresh clone (HEAD `2ee1aa2`, now v4.32.0). Every
+*effective* prime-counting result is unusable: `Dusart.theorem_5_9a` (exactly the effective Mertens-3rd
+we want, `|E|≤0.2/log³x`) is `sorry`; `FKS2.corollary_23_all` (the HEAD headline) is **`sorryAx` per its
+own docstring** (rests on 12 "trusted numerical" `sorry`s); `Kadiri` (LeanCert-free) has 15 sorries;
+the 0-sorry effective `Chebyshev` routes through `LeanCert`→`native_decide`. **Same pattern as the
+Phase-2 `e^γ` rejection, one level up.**
+
+**Smallest missing input (the chapter-E spec):** an effective, axiom-clean bound `|μ_x−1| ≤ D/log²x`
+with `D≲5.4` (loose) / `≲0.55` (strict) — equivalently `Dusart.theorem_5_9a` (`D'=0.2`, currently
+`sorry`) or RS Thm 7 (`D=0.5`). Reduces to an effective `θ(x)/ψ(x)≈x` with a small constant, which
+Mathlib lacks (only `θ≤x log4`) and PNT+ has only as `sorry`/`native_decide`. **This is a sub-project,
+not a lemma; do not schedule chapter-E engineering before it.**
 
 ### 🔴 R4 — Natural density does not exist in Mathlib, and it is structural.
 The proof uses `d(L_a)` throughout and leans on *finite additivity of `d` over disjoint unions*.
@@ -146,13 +174,16 @@ TODOs the gap twice.
 use is "these are disjoint, so densities add, total ≤ 1" — carryable by the explicit product plus
 `ENNReal.tsum_biUnion`. **This is an architecture decision and must be made before `L_a` is written.**
 
-### 🟡 R5 — `f(𝒫) > 1.595` is load-bearing; R1 quantified it and it rides on the same constant.
+### 🟡 R5 — `f(𝒫) > 1.60` remains a separate load-bearing numeric leaf.
 The `2 ∉ A` branch needs a certified lower bound on `f(𝒫)`. The Meissel–Mertens constant `M`
-**cancels** in the tail identity `Σ_{p>X} 1/(p log p) = (1 − E(X))/log X + ∫_X^∞ E(t)/(t log²t) dt`
-(AUDIT.md §6), so only a bound on the Mertens error `E` is needed. R1's `r1.py` computed the cutoffs:
-with the **honest** constant, `X ≈ 11` primes; with an RS-strength (`O(1/log²x)`) bound, `X = 100`
-(25 primes); with the **crude vendored** `O(1/log x)` constant (9), `X ≳ 10⁸`. **Same story as R3:
-gated on the honest Mertens constant, and trivial once it exists.**
+**cancels** in the Abel-tail identity, so an explicit \(E_{2p}\) bound suffices.
+
+Do not reuse R1's “honest \(0.16\)” row here without a new proof: R2 showed that its empirical product
+constant was neither derived from `E₂p.abs_le` nor sufficient for the unchanged product chain. A
+future \(E_{2p}\) improvement of the RED-spec size would solve both risks, but a direct \(E_3\)
+product bound alone would **not** certify the prime-sum tail. The existing vendored coefficient
+\(9.002728\) still implies a large finite prefix; this leaf should be re-costed only after R3 gains
+new analytic input.
 
 *(Honourable mention: PNT pins Lean `v4.31.0` against our `v4.32.0`, so it cannot be a Lake
 dependency — everything from it must be **copied and ported**. Mechanical, but real work, and it needs
@@ -165,15 +196,20 @@ a licensing/attribution decision.)*
 Two tracks, run in parallel. Track A is safe and builds momentum; Track B decides whether the project
 is viable at all. **Track B is the one that matters.**
 
-### Track B (the go/no-go — R1 has now run; items 1–2 are ANSWERED)
-1. ✅ **DONE — the V1 trade-off is quantified** (`experiments/R1/`). Yes: with the paper's own
-   constants an `X ≈ 50` cutoff already beats `f(𝒫)` (the paper's `10⁸` is ~7 orders oversized), and
-   each certified log is cheap and precision-flat. R1's "10⁸ primes" framing is **retired**.
-2. 🔄 **REFINED — the R3 mitigation is smaller than thought, and precisely specified.** R1 showed the
-   finite check needs only an `O(1/log x)` `μ`-bound with an *honest* constant `C ≲ 0.38` (not RS's
-   better order). The vendored `E₃.abs_le` gives `C ≈ 9`, 55× too crude, purely from detouring through
-   Mertens-2nd. **Next experiment (named in the R1 report): extract/re-derive an effective constant
-   for `Mertens.E₃` directly and check it lands `≲ 0.38`.** That single number is the real go/no-go.
+### Track B (go/no-go — R1 and R2 have now run)
+1. ✅ **DONE — the V1 trade-off is quantified**, with an R2 correction. The \(10^8\)-prime cutoff is
+   not intrinsic. Under the paper's external RS bound, preserving the unchanged \(1.60\) chain needs
+   a handoff near \(49\,339\), not R1's rerouted “50”; this is still only about \(10^4\) log
+   certificates rather than \(10^8\).
+2. 🔴 **DONE — R2 verdict RED, robust to target and confirmed by the PNT+ survey.** Best in-tree
+   route gives `C=2.36` vs `C*=0.0493` (strict) / `0.314` (close-conjecture) — RED either way. The
+   survey of the *rest* of PNT+ (FKS2/Kadiri/Dusart/Buthe) found **no** axiom-clean effective bound:
+   every one is `sorry` (incl. `Dusart.theorem_5_9a`, the exact bound we want) or `native_decide`.
+   Do **not** begin chapter-E proof engineering until a new effective `E₂p`/`E₃` input exists.
+   **Next concrete step:** decide whether to (i) formalise an effective `θ/ψ≈x` estimate from scratch
+   (the `Dusart 5.9a`/RS sub-project — large), or (ii) reshape the paper's chain to tolerate an
+   order-1 constant near `2.14` (unlikely — the ladder shows order-1 needs `≲0.38`). Both are real
+   decisions for the maintainer.
 3. **Decide the density architecture (R4)** before any `L_a` code is written.
 
 ### Track A (safe, parallel, no blockers)
@@ -251,5 +287,6 @@ The first two are the consequential ones.
    interchangeable; the stub stays `sorry` only because Phase 0 attempts no proofs.
 5. **`erdosWeightReal`** — I added this helper (not in your spec) purely so the `ℝ` corollary reads
    like mathematics. Say the word and I'll inline it.
-6. **`erdosConstant_gt` target**: `8/5 = 1.60` is the weakest bound that suffices. Confirm we're not
-   chasing `1.6366…` for its own sake.
+6. **`erdosConstant_gt` target**: R2 confirms that `8/5 = 1.60` is the correct faithful endpoint.
+   The former \(C\approx0.38\) claim came from chasing the uncertified \(1.6366\ldots\) decimal and
+   bypassing Theorem 4.4. *(Recommendation: keep `8/5`.)*
