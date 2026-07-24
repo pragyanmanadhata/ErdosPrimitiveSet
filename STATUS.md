@@ -1,7 +1,11 @@
-# STATUS — Phase 0 complete; R2 analytic go/no-go finished
+# STATUS — Phase 0/1: foundations proved; numerics blocked (R2 = RED)
 
-**Date:** 2026-07-15 · **Phase:** 0 complete; Mertens vendored; analytic R2 verdict **RED**.
-**Proofs attempted on the target:** none, by design.
+**Phase:** 0 complete; Mertens vendored; analytic R2 verdict **RED**; **Phase-1 elementary core
+begun — first real proofs landed** (`Basic.lean`, `PrimeFactor.lean`), build green, axiom-clean.
+**The main theorem is not — and cannot be, this session — finished:** it is gated on the R3 blocker
+(an effective, axiom-clean `θ/ψ≈x` estimate that neither Mathlib nor an axiom-clean PNT+ supplies;
+see risk R3), and the full formalization is multi-year scope. Progress is being made on the parts
+that are *not* blocked by R3.
 
 ---
 
@@ -10,9 +14,11 @@
 | Item | State |
 |---|---|
 | Lean project, Lean `v4.32.0` + Mathlib **release tag `v4.32.0`** | ✅ pinned, `lake-manifest.json` committed |
-| `lake exe cache get` + `lake build` | ✅ **green — zero errors** (8660 jobs), 8 `sorry` warnings (all intended; vendored files add none) |
+| `lake exe cache get` + `lake build` | ✅ **green — zero errors** (8662 jobs), **7** `sorry` warnings (all in `Main.lean`; all other files sorry-free) |
 | `ErdosPrimitive/Defs.lean` | ✅ definitions only, **no sorries**, design rationale in docstrings |
-| `ErdosPrimitive/Main.lean` | ✅ target + 7 side statements, **all `sorry`** (the designated stubs) |
+| **`ErdosPrimitive/Basic.lean`** | ✅ **NEW, PROVED (0 sorries).** `erdosWeight` junk-values/positivity/`ne_top`, `erdosSum_mono` (monotone in the index set, no summability hyp — the ℝ≥0∞ payoff), `erdosSum_empty`. |
+| **`ErdosPrimitive/PrimeFactor.lean`** | ✅ **NEW, PROVED (0 sorries).** Largest prime factor `P(a) = maxPrimeFac` (Mathlib had none): `_mem/_prime/_dvd/_pos`, maximality, `P(p)=p`, and `a* = astar` with `astar_mul_maxPrimeFac`, `astar_lt`. |
+| `ErdosPrimitive/Main.lean` | ✅ target + **6** side statements `sorry` (the designated stubs); the `rfl` index-type bridge is now **proved**. |
 | `references/arxiv-2202.02384/EPSC15.tex` + `paper_outline.md` | ✅ arXiv LaTeX source (**sha256-verified byte-identical to the e-print**) + full statement/constant inventory |
 | `AUDIT.md` | ✅ every ingredient EXISTS / PARTIAL / MISSING, source-verified with `file:line` |
 | `scripts/count_sorries.sh` | ✅ enforces "no sorry outside designated stubs"; **positive + negative tested** |
@@ -212,16 +218,19 @@ is viable at all. **Track B is the one that matters.**
    decisions for the maintainer.
 3. **Decide the density architecture (R4)** before any `L_a` code is written.
 
-### Track A (safe, parallel, no blockers)
-4. **`P(a)` — largest prime factor.** New file `ErdosPrimitive/PrimeFactor.lean`: define via
-   `Nat.primeFactors.sup id`, prove the API (`Prime`, `∣`, maximality, `a* = a/P(a)`).
-   *No analytic input; nothing blocks this.*
-5. **`L_a` and Lemma 2.1 (trichotomy) + Corollary 2.2.** Pure divisibility combinatorics, ~3 lines of
-   maths in the paper. **This is the natural first real proof.**
-6. **Lemma 4.1 (the Abel/rearrangement lemma).** Pure algebra, zero number theory.
-7. **The `π/4` integral.** Self-contained; the audit says ~15–30 lines via the antiderivative
-   `arctan ∘ √`. (The Riemann–Stieltjes limit around it is separate and harder — do the integral first.)
-8. **Junk-value lemmas**: `erdosWeight 0 = 0`, `erdosWeight 1 = 0`, positivity for `n ≥ 2`.
+### Track A (safe, parallel, no blockers — real proofs, unblocked by R3)
+4. ✅ **DONE — `P(a)` largest prime factor** (`ErdosPrimitive/PrimeFactor.lean`, via
+   `Nat.primeFactors.max'`; the `sup id` route needed a sup↔max' bridge, so `max'` was cleaner) —
+   full API + `a*`, 0 sorries.
+5. ✅ **DONE — junk-value + positivity + monotonicity** (`ErdosPrimitive/Basic.lean`), 0 sorries.
+6. **`L_a` and Lemma 2.1 (trichotomy) + Corollary 2.2.** Pure divisibility combinatorics. *Note the
+   trichotomy proof step "`b,b'>1` ⟹ `b∣b'` or `b'∣b`" is not a one-liner — it needs careful
+   prime-factorisation reasoning; budget iterations.* Also settle R4 (density) first (line 3).
+7. **Lemma 4.1 (Abel/rearrangement).** Pure algebra; plan: `Finset.sum_range_by_parts` + telescoping
+   (`Finset.sum_range_sub`) + `Finset.sum_nonneg`. Reusable but downstream of the R3-blocked Prop 4.2.
+8. **The `π/4` integral.** Self-contained; recipe in `experiments/R1/report.md` (antiderivative
+   `arctan ∘ √`, `integral_eq_sub_of_hasDerivAt_of_le`). The endpoint-singularity integrability is the
+   fiddly part.
 
 **Explicitly out of scope for M1:** the paper's §5, §6, and Theorem 1.5 — they are *off the critical
 path* for Theorem 1.2 (see the dependency graph in `references/paper_outline.md`). That is a large
