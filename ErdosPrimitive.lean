@@ -1,4 +1,5 @@
 import ErdosPrimitive.Defs
 import ErdosPrimitive.Basic
 import ErdosPrimitive.PrimeFactor
+import ErdosPrimitive.Combinatorics
 import ErdosPrimitive.Main
