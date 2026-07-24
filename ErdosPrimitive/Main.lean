@@ -73,16 +73,11 @@ RESOLVED (Phase 0 audit): this is literally `rfl`. `Nat.Primes` is *definitional
 redefining `erdosConstant` is moot — the forms are interchangeable. Verified by compiling
 `example : erdosConstant = erdosSum {p : ℕ | p.Prime} := rfl` against our pinned Mathlib.
 
-It is left as `sorry` only because Phase 0 attempts no proofs; replace the `sorry` with `rfl` as
-the first (free) win of Phase 1.
-
-Caveat for later: `Nat.Primes` is a plain semireducible `def`, so unification through it is not
-always automatic — Mathlib itself needs `set_option backward.isDefEq.respectTransparency false`
-at `NumberTheory/SumPrimeReciprocals.lean:87`. If `rfl`/`exact` misbehaves, `show` or
-`unfold Nat.Primes` is the escape hatch. -/
+PROVED (Phase 1): `rfl`. `Nat.Primes` is *definitionally* `↥{p : ℕ | p.Prime}`, so the two index
+types are the same and the sums are the same term. (This was the "first free win" flagged in
+Phase 0; it removes one designated stub.) -/
 theorem erdosConstant_eq_erdosSum_setOf_prime :
-    erdosConstant = erdosSum {p : ℕ | p.Prime} := by
-  sorry
+    erdosConstant = erdosSum {p : ℕ | p.Prime} := rfl
 
 /-! ### Numeric bounds on `erdosConstant`
 
