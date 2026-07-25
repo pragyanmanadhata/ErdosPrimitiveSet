@@ -156,4 +156,22 @@ theorem lmul_inter_subset_zero {a a' : ℕ} (ha : 2 ≤ a) (ha' : 2 ≤ a')
   · exact hna' h
   · exact hna h
 
+/-- **L-divisibility is transitive**: if `a ∈ L_b` and `b ∈ L_c` (with `a, b ≥ 2`) then `a ∈ L_c`.
+(`a ∈ L_b ↔ L_a ⊆ L_b`, so the containments chain and `a ∈ L_a ⊆ L_c`.) -/
+theorem mem_LMul_trans {a b c : ℕ} (ha : 2 ≤ a) (hb : 2 ≤ b)
+    (hab : a ∈ LMul b) (hbc : b ∈ LMul c) : a ∈ LMul c :=
+  (((lmul_subset_iff ha).mpr hab).trans ((lmul_subset_iff hb).mpr hbc)) (self_mem_LMul a)
+
+/-- A set `A ⊆ ℕ` is **L-primitive** if no member is an L-multiple of another: for distinct
+`a, a' ∈ A`, `a' ∉ L_a`. Strictly weaker than primitive (Lichtman, Definition 1.6). -/
+def IsLPrimitive (A : Set ℕ) : Prop :=
+  ∀ ⦃a a' : ℕ⦄, a ∈ A → a' ∈ A → a ≠ a' → a' ∉ LMul a
+
+/-- **Corollary 2.2 for L-primitive sets.** In an L-primitive set of integers `≥ 2`, the L-multiple
+sets of distinct members meet only possibly at `0`. -/
+theorem lmul_inter_subset_zero_of_isLPrimitive {A : Set ℕ} (hA2 : ∀ a ∈ A, 2 ≤ a)
+    (hA : IsLPrimitive A) {a a' : ℕ} (ha : a ∈ A) (ha' : a' ∈ A) (hne : a ≠ a') :
+    LMul a ∩ LMul a' ⊆ {0} :=
+  lmul_inter_subset_zero (hA2 a ha) (hA2 a' ha') (hA ha ha' hne) (hA ha' ha hne.symm)
+
 end ErdosPrimitive
