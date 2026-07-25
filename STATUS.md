@@ -1,7 +1,7 @@
 # STATUS — Phase 0/1: foundations proved; numerics blocked (R2 = RED)
 
 **Phase:** 0 complete; Mertens vendored; analytic R2 verdict **RED**; **Phase-1 elementary core
-under way — five real results proved, build green, axiom-clean.**
+under way — six real results proved (incl. Lemma 2.1, the trichotomy), build green, axiom-clean.**
 **The main theorem is not — and cannot be, this session — finished:** it is gated on the R3 blocker
 (an effective, axiom-clean `θ/ψ≈x` estimate that neither Mathlib nor an axiom-clean PNT+ supplies;
 see risk R3), and the full formalization is multi-year scope. Progress is being made on the parts
@@ -15,7 +15,8 @@ that are *not* blocked by R3.
 | 2 | **Largest prime factor `P(a)`** (Mathlib had none) + full API + `a* = a/P(a)` | `PrimeFactor.lean` | §1 notation |
 | 3 | **Lemma 4.1** — the Abel/"mass" rearrangement inequality | `Combinatorics.lean` | Lem 4.1 |
 | 4 | **The `π/4` integral** `∫₀¹ dv/(2√v(1+v)) = π/4` (+ antiderivative, + singular integrability) | `Integral.lean` | Prop 4.2 |
-| 5 | Resolved the `rfl` index-type bridge stub (`erdosConstant = erdosSum {p | p.Prime}`) — **sorries 8 → 7** | `Main.lean` | — |
+| 5 | **Lemma 2.1 (the trichotomy)** + `L_a` (`LMul`) + the divisibility crux `dvd_or_dvd_of_rough` + Cor 2.2 — the first genuinely mathematical result | `LMultiples.lean` | Lem 2.1, Cor 2.2 |
+| 6 | Resolved the `rfl` index-type bridge stub (`erdosConstant = erdosSum {p | p.Prime}`) — **sorries 8 → 7** | `Main.lean` | — |
 
 These are the parts of chapters A (basics), B (the integral), C (rearrangement) that do **not**
 depend on the R3-blocked numerics. Next natural target (higher-risk): `L_a` + Lemma 2.1 (trichotomy),
@@ -34,6 +35,7 @@ which also needs the R4 density-architecture decision — see §3–§4.
 | **`ErdosPrimitive/PrimeFactor.lean`** | ✅ **PROVED (0 sorries).** Largest prime factor `P(a) = maxPrimeFac` (Mathlib had none): `_mem/_prime/_dvd/_pos`, maximality, `P(p)=p`, and `a* = astar` with `astar_mul_maxPrimeFac`, `astar_lt`. |
 | **`ErdosPrimitive/Combinatorics.lean`** | ✅ **PROVED (0 sorries).** Lichtman **Lemma 4.1** (`mass_lemma`, the Abel/rearrangement inequality) via the summation-by-parts identity `abel_id`. Pure algebra; the rearrangement engine of Prop 4.2. |
 | **`ErdosPrimitive/Integral.lean`** | ✅ **PROVED (0 sorries), machine axiom-clean.** The **`π/4` integral** `∫₀¹ dv/(2√v(1+v)) = π/4` (`integral_arctan_sqrt_deriv`, Lichtman **Prop 4.2** core) + antiderivative `hasDerivAt_arctan_sqrt` + the singular-integrand integrability. |
+| **`ErdosPrimitive/LMultiples.lean`** | ✅ **PROVED (0 sorries), machine axiom-clean.** `L_a` (`LMul`), **Lemma 2.1 (trichotomy)** via the divisibility crux `dvd_or_dvd_of_rough`, `P`-monotone-under-dvd, `L_a ⊆ L_{a'} ↔ a ∈ L_{a'}`, set-form trichotomy, and **Cor 2.2** (`lmul_inter_subset_zero`). |
 | `ErdosPrimitive/Main.lean` | ✅ target + **6** side statements `sorry` (the designated stubs); the `rfl` index-type bridge is now **proved**. |
 | `references/arxiv-2202.02384/EPSC15.tex` + `paper_outline.md` | ✅ arXiv LaTeX source (**sha256-verified byte-identical to the e-print**) + full statement/constant inventory |
 | `AUDIT.md` | ✅ every ingredient EXISTS / PARTIAL / MISSING, source-verified with `file:line` |

@@ -39,6 +39,31 @@ theorem mem_LMul {a n : ℕ} :
 theorem self_mem_LMul (a : ℕ) : a ∈ LMul a :=
   ⟨1, (one_mul a).symm, fun _p hp hpd => absurd (Nat.dvd_one.mp hpd) hp.ne_one⟩
 
+/-- `P` is monotone under divisibility: `m ∣ n` with `n ≠ 0` gives `P(m) ≤ P(n)`. -/
+theorem maxPrimeFac_le_of_dvd {m n : ℕ} (hmn : m ∣ n) (hn : n ≠ 0) :
+    maxPrimeFac m ≤ maxPrimeFac n := by
+  by_cases hm : 2 ≤ m
+  · exact le_maxPrimeFac_of_prime_dvd (maxPrimeFac_prime hm) ((maxPrimeFac_dvd hm).trans hmn) hn
+  · have h0 : maxPrimeFac m = 0 := by
+      rcases (by omega : m = 0 ∨ m = 1) with rfl | rfl
+      exacts [maxPrimeFac_zero, maxPrimeFac_one]
+    omega
+
+/-- **`a ∈ L_{a'}` iff `L_a ⊆ L_{a'}`** (Lichtman, §2, line 299): membership of `a` in `L_{a'}` is
+exactly containment of the whole L-multiple set. -/
+theorem lmul_subset_iff {a a' : ℕ} (ha : 2 ≤ a) :
+    LMul a ⊆ LMul a' ↔ a ∈ LMul a' := by
+  constructor
+  · intro h; exact h (self_mem_LMul a)
+  · rintro ⟨c, hac, hcr⟩ n ⟨b, hnb, hbr⟩
+    -- `a = c·a'`, so `a' ∣ a` and hence `P(a') ≤ P(a)`; then `b·c` is `P(a')`-rough
+    have hPaa' : maxPrimeFac a' ≤ maxPrimeFac a :=
+      maxPrimeFac_le_of_dvd ⟨c, by rw [hac]; ring⟩ (by omega)
+    refine ⟨b * c, by rw [hnb, hac]; ring, fun p hp hpbc => ?_⟩
+    rcases hp.dvd_mul.mp hpbc with hpb | hpc
+    · exact hPaa'.trans (hbr p hp hpb)
+    · exact hcr p hp hpc
+
 /-- **The divisibility crux behind the trichotomy.** If `b·a = b'·a'` with `b` a `P(a)`-rough
 cofactor and `b'` a `P(a')`-rough cofactor (all nonzero), then `b ∣ b'` or `b' ∣ b`. -/
 theorem dvd_or_dvd_of_rough {a a' b b' : ℕ} (ha : a ≠ 0) (ha' : a' ≠ 0) (hb : b ≠ 0) (hb' : b' ≠ 0)
@@ -111,6 +136,14 @@ theorem trichotomy {a a' : ℕ} (ha : 2 ≤ a) (ha' : 2 ≤ a') {n : ℕ} (hn : 
     refine Or.inr ⟨c, mul_left_cancel₀ hb' ?_, ?_⟩
     · rw [← heq, hc]; ring
     · exact fun p hp hpc => hbr p hp (by rw [hc]; exact hpc.mul_left b')
+
+/-- **Set form of the trichotomy.** Two L-multiple sets sharing a nonzero element are nested:
+`L_a ⊆ L_{a'}` or `L_{a'} ⊆ L_a`. -/
+theorem lmul_subset_or_subset {a a' : ℕ} (ha : 2 ≤ a) (ha' : 2 ≤ a') {n : ℕ} (hn : n ≠ 0)
+    (h : n ∈ LMul a) (h' : n ∈ LMul a') : LMul a ⊆ LMul a' ∨ LMul a' ⊆ LMul a := by
+  rcases trichotomy ha ha' hn h h' with haa' | ha'a
+  · exact Or.inl ((lmul_subset_iff ha).mpr haa')
+  · exact Or.inr ((lmul_subset_iff ha').mpr ha'a)
 
 /-- **Corollary 2.2.** If `a' ∉ L_a` and `a ∉ L_{a'}` (as when both belong to an L-primitive set),
 then `L_a` and `L_{a'}` meet only possibly at `0`: every nonzero common element is impossible. -/
