@@ -132,4 +132,15 @@ theorem IsPrimitive.not_two_dvd_of_ne_two {A : Set ℕ} (hA : IsPrimitive A) (h2
     {a : ℕ} (ha : a ∈ A) (hne : a ≠ 2) : ¬ 2 ∣ a :=
   fun hdvd => hne (hA.eq_of_dvd h2 ha hdvd).symm
 
+/-- In a primitive set containing `2`, the least-prime-factor fibre at `2` is exactly `{2}`
+(everything else has odd, hence `> 2`, least prime factor). This makes the `2`-term of the
+least-prime-factor partition `erdosSum {a ∈ A | p(a) = 2} = erdosSum {2}`. -/
+theorem IsPrimitive.minFac_fiber_two {A : Set ℕ} (hA : IsPrimitive A) (h2 : 2 ∈ A) :
+    {a ∈ A | Nat.minFac a = 2} = {2} := by
+  ext a
+  simp only [Set.mem_setOf_eq, Set.mem_singleton_iff]
+  refine ⟨fun ⟨ha, hmf⟩ => ?_, fun h => ?_⟩
+  · exact (hA.eq_of_dvd h2 ha (hmf ▸ Nat.minFac_dvd a)).symm
+  · subst h; exact ⟨h2, Nat.minFac_two⟩
+
 end ErdosPrimitive
