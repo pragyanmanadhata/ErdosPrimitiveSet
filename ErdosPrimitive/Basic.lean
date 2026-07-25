@@ -71,4 +71,29 @@ theorem monotone_erdosSum : Monotone erdosSum := fun _ _ h => erdosSum_mono h
 @[simp] theorem erdosSum_empty : erdosSum (∅ : Set ℕ) = 0 := by
   simp [erdosSum]
 
+/-- The weight vanishes exactly at `0` and `1`. -/
+theorem erdosWeight_eq_zero_iff {n : ℕ} : erdosWeight n = 0 ↔ n ≤ 1 := by
+  constructor
+  · intro h
+    by_contra hn
+    exact (erdosWeight_pos (by omega : 2 ≤ n)).ne' h
+  · intro h
+    rcases (by omega : n = 0 ∨ n = 1) with rfl | rfl
+    exacts [erdosWeight_zero, erdosWeight_one]
+
+/-! ## Countable additivity over a partition
+
+The structural backbone of the paper's `f(A) = ∑_p f(A_p)`: `erdosSum` is countably additive over a
+pairwise-disjoint indexed union. This holds with **no** summability side condition — the payoff of
+`ℝ≥0∞` — and specialises (indexing by primes, `s p = {a ∈ A : p(a) = p}`) to the least-prime-factor
+decomposition used throughout §2–§4. -/
+
+/-- **Countable additivity.** For pairwise-disjoint `s : ι → Set ℕ`,
+`erdosSum (⋃ i, s i) = ∑' i, erdosSum (s i)`. -/
+theorem erdosSum_iUnion_of_disjoint {ι : Type*} {s : ι → Set ℕ}
+    (h : Set.univ.PairwiseDisjoint s) :
+    erdosSum (⋃ i, s i) = ∑' i, erdosSum (s i) := by
+  unfold erdosSum
+  exact ENNReal.tsum_biUnion (f := fun n => erdosWeight n) h
+
 end ErdosPrimitive
