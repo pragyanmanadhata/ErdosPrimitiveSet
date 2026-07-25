@@ -1,7 +1,8 @@
 # STATUS — Phase 0/1: foundations proved; numerics blocked (R2 = RED)
 
 **Phase:** 0 complete; Mertens vendored; analytic R2 verdict **RED**; **Phase-1 elementary core
-under way — six real results proved (incl. Lemma 2.1, the trichotomy), build green, axiom-clean.**
+substantially built — 42 proved declarations across 5 files (incl. Lemma 2.1, the trichotomy, and
+the π/4 integral), all build green + axiom-clean.**
 **The main theorem is not — and cannot be, this session — finished:** it is gated on the R3 blocker
 (an effective, axiom-clean `θ/ψ≈x` estimate that neither Mathlib nor an axiom-clean PNT+ supplies;
 see risk R3), and the full formalization is multi-year scope. Progress is being made on the parts
@@ -11,16 +12,21 @@ that are *not* blocked by R3.
 
 | # | Result | File | Paper |
 |---|---|---|---|
-| 1 | `erdosWeight` junk-values / positivity / `ne_top`; **`erdosSum_mono`** (monotone in the index set, no summability hypothesis) | `Basic.lean` | §1 defs |
-| 2 | **Largest prime factor `P(a)`** (Mathlib had none) + full API + `a* = a/P(a)` | `PrimeFactor.lean` | §1 notation |
-| 3 | **Lemma 4.1** — the Abel/"mass" rearrangement inequality | `Combinatorics.lean` | Lem 4.1 |
+| 1 | `erdosWeight` junk-values / positivity / `ne_top` / `eq_zero_iff`; **`erdosSum_mono`** (monotone in the index set, no summability hypothesis), `erdosSum_empty` | `Basic.lean` | §1 defs |
+| 2 | **Largest prime factor `P(a)`** (Mathlib had none): full API + monotone-under-`∣` + `a* = a/P(a)` | `PrimeFactor.lean` | §1 notation |
+| 3 | **Lemma 4.1** — the Abel/"mass" rearrangement inequality (+ `abel_id`) | `Combinatorics.lean` | Lem 4.1 |
 | 4 | **The `π/4` integral** `∫₀¹ dv/(2√v(1+v)) = π/4` (+ antiderivative, + singular integrability) | `Integral.lean` | Prop 4.2 |
-| 5 | **Lemma 2.1 (the trichotomy)** + `L_a` (`LMul`) + the divisibility crux `dvd_or_dvd_of_rough` + Cor 2.2 — the first genuinely mathematical result | `LMultiples.lean` | Lem 2.1, Cor 2.2 |
-| 6 | Resolved the `rfl` index-type bridge stub (`erdosConstant = erdosSum {p | p.Prime}`) — **sorries 8 → 7** | `Main.lean` | — |
+| 5 | **Lemma 2.1 (the trichotomy)** + `L_a` (`LMul`) + the crux `dvd_or_dvd_of_rough` + **Cor 2.2** + `L_a⊆L_{a'}↔a∈L_{a'}` + set-trichotomy + **L-divisibility transitivity** + `IsLPrimitive` + Cor 2.2 for L-primitive sets | `LMultiples.lean` | Lem 2.1, Cor 2.2, Def 1.6 |
+| 6 | **`erdosSum` countable additivity** over a disjoint union; the **least-prime-factor partition `f(A)=∑_p f(A_p)`** (`erdosSum_eq_tsum_minFac`) | `Basic.lean` | §2 |
+| 7 | **`IsPrimitive` facts**: members `≥2`, the antichain property, "`2∈A` ⟹ all others odd", and `A_2={2}` (`minFac_fiber_two`) — the structural base of the `2∈A` branch | `Basic.lean` | Thm 1.2 |
+| 8 | Resolved the `rfl` index-type bridge stub (`erdosConstant = erdosSum {p | p.Prime}`) — **sorries 8 → 7** | `Main.lean` | — |
 
-These are the parts of chapters A (basics), B (the integral), C (rearrangement) that do **not**
-depend on the R3-blocked numerics. Next natural target (higher-risk): `L_a` + Lemma 2.1 (trichotomy),
-which also needs the R4 density-architecture decision — see §3–§4.
+**42 proved declarations, 0 sorries outside `Main.lean`, all axiom-clean.** These are the parts of
+chapters A (basics), B (the integral), C (rearrangement), the whole of §2's L-multiple theory, and the
+`f(A)=∑_p f(A_p)` decomposition — everything that does **not** depend on the R3-blocked numerics or the
+R4 density-architecture decision. What remains is gated on those (see §3): the effective `μ_x` bound
+(R3) and the density functional / Prop 3.3 / §4 assembly. **Host build times degraded to ~50 min
+(memory-bound) during this phase**, which is the practical brake on further elementary additions.
 
 ---
 
