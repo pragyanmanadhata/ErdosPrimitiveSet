@@ -96,4 +96,40 @@ theorem erdosSum_iUnion_of_disjoint {ι : Type*} {s : ι → Set ℕ}
   unfold erdosSum
   exact ENNReal.tsum_biUnion (f := fun n => erdosWeight n) h
 
+/-- **Least-prime-factor partition** (the paper's `f(A) = ∑_p f(A_p)`, §2). `erdosSum A` equals the
+sum over `k` of `erdosSum` of the fibre `{a ∈ A : p(a) = k}` (least prime factor `p(a) = minFac a`).
+Only prime `k` contribute — the fibres at other `k` contain no `a ≥ 2` — but the statement needs no
+hypothesis on `A`, since it merely regroups `A` by `minFac`. -/
+theorem erdosSum_eq_tsum_minFac (A : Set ℕ) :
+    erdosSum A = ∑' k : ℕ, erdosSum {a ∈ A | Nat.minFac a = k} := by
+  have hpart : A = ⋃ k, {a ∈ A | Nat.minFac a = k} := by
+    ext a
+    simp only [Set.mem_iUnion, Set.mem_setOf_eq]
+    exact ⟨fun ha => ⟨Nat.minFac a, ha, rfl⟩, fun ⟨_, ha, _⟩ => ha⟩
+  have hdisj : Set.univ.PairwiseDisjoint (fun k => {a ∈ A | Nat.minFac a = k}) := by
+    intro k _ j _ hkj
+    simp only [Function.onFun]
+    rw [Set.disjoint_left]
+    rintro a ⟨-, hak⟩ ⟨-, haj⟩
+    exact hkj (hak.symm.trans haj)
+  conv_lhs => rw [hpart]
+  rw [erdosSum_iUnion_of_disjoint hdisj]
+
+/-! ## Basic facts about primitive sets -/
+
+/-- Every member of a primitive set is `≥ 2`. -/
+theorem IsPrimitive.two_le {A : Set ℕ} (hA : IsPrimitive A) {a : ℕ} (ha : a ∈ A) : 2 ≤ a :=
+  hA.1 a ha
+
+/-- The antichain property: in a primitive set, `a ∣ b` forces `a = b`. -/
+theorem IsPrimitive.eq_of_dvd {A : Set ℕ} (hA : IsPrimitive A) {a b : ℕ}
+    (ha : a ∈ A) (hb : b ∈ A) (hab : a ∣ b) : a = b :=
+  hA.2 ha hb hab
+
+/-- **In a primitive set containing `2`, every other element is odd.** (The `2 ∈ A` branch of the
+main theorem rests on this: it forces every `a ≠ 2` to have odd, hence `> 2`, least prime factor.) -/
+theorem IsPrimitive.not_two_dvd_of_ne_two {A : Set ℕ} (hA : IsPrimitive A) (h2 : 2 ∈ A)
+    {a : ℕ} (ha : a ∈ A) (hne : a ≠ 2) : ¬ 2 ∣ a :=
+  fun hdvd => hne (hA.eq_of_dvd h2 ha hdvd).symm
+
 end ErdosPrimitive
