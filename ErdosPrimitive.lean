@@ -3,4 +3,5 @@ import ErdosPrimitive.Basic
 import ErdosPrimitive.PrimeFactor
 import ErdosPrimitive.Combinatorics
 import ErdosPrimitive.Integral
+import ErdosPrimitive.LMultiples
 import ErdosPrimitive.Main
