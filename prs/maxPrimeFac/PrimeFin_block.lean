@@ -1,10 +1,14 @@
 -- ── PASTE-READY BLOCK for Mathlib/Data/Nat/PrimeFin.lean ────────────────────────
--- Insert the declarations below INSIDE the file's existing scope
---   (`namespace Nat`, `open Finset`, `variable {a b k m n p : ℕ}`),
--- after `primeFactors_mono` / `nonempty_primeFactors`.
--- Do NOT re-add `namespace Nat`, `open Finset`, or a `variable` line — they already exist there.
--- Compile-verified axiom-clean ([propext, Classical.choice, Quot.sound]) against Mathlib v4.32.0;
--- the `primeFactors` API used here is identical on master (v4.33.0-rc1).
+-- TWO edits to the file:
+-- (1) Add to the import block, in sorted order after `public import Mathlib.Data.Countable.Defs`:
+--         public import Mathlib.Data.Finset.Max
+--     (required for `Finset.max'` — NOT in the file's current import closure).
+-- (2) Insert the declarations below INSIDE the file's existing scope
+--     (`namespace Nat`, `open Finset`, `variable {a b k m n p : ℕ}`), before `end Nat`.
+--     Do NOT re-add `namespace Nat`, `open Finset`, or a `variable` line — they already exist.
+-- Compile-verified axiom-clean ([propext, Classical.choice, Quot.sound]) against the file's exact
+-- import set (Mathlib.Data.Nat.PrimeFin + Mathlib.Data.Finset.Max) at the pinned v4.32.0, whose
+-- primeFactors/Finset API is identical on master (v4.33.0-rc1).
 -- ─────────────────────────────────────────────────────────────────────────────────
 
 /-- The largest prime factor of `n`, or `0` when `n` has no prime factors (i.e. `n = 0` or `n = 1`).

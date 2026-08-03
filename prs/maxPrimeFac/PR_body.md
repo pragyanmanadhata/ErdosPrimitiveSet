@@ -37,5 +37,7 @@ One definition plus API, all in `Mathlib/Data/Nat/PrimeFin.lean` (which already 
 - **Definition shape** `dite … max' … else 0` was chosen for a clean membership API; equivalent to
   `n.primeFactors.sup id` or `(n.primeFactors.max).getD 0`. Happy to switch on request.
 
-No new imports are needed. Verified locally to build and to depend only on the standard axioms
+This adds one import to the file — `public import Mathlib.Data.Finset.Max` (for `Finset.max'`) —
+inserted in sorted order after `Mathlib.Data.Countable.Defs`. Verified locally against the file's
+exact import set to build and to depend only on the standard axioms
 `[propext, Classical.choice, Quot.sound]`.
