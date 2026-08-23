@@ -6,7 +6,6 @@ Authors: Leonardo de Moura, Jeremy Avigad, Mario Carneiro
 module
 
 public import Mathlib.Data.Countable.Defs
-public import Mathlib.Data.Finset.Max
 public import Mathlib.Data.Nat.Factors
 public import Mathlib.Data.Nat.Prime.Infinite
 public import Mathlib.Data.Set.Finite.Lattice
@@ -145,12 +144,8 @@ def maxPrimeFac (n : ℕ) : ℕ := n.primeFactors.sup id
   simp only [maxPrimeFac, primeFactors_one, Finset.sup_empty, Nat.bot_eq_zero]
 
 lemma maxPrimeFac_mem (hn : 1 < n) : maxPrimeFac n ∈ n.primeFactors := by
-  have h : n.primeFactors.Nonempty := nonempty_primeFactors.mpr hn
-  have he : maxPrimeFac n = n.primeFactors.max' h := by
-    show n.primeFactors.sup id = n.primeFactors.max' h
-    rw [Finset.max'_eq_sup', Finset.sup'_eq_sup]
-  rw [he]
-  exact n.primeFactors.max'_mem h
+  obtain ⟨p, hp, he⟩ := n.primeFactors.exists_mem_eq_sup (nonempty_primeFactors.mpr hn) id
+  simpa only [maxPrimeFac, he, id_eq] using hp
 
 lemma le_maxPrimeFac (h : p ∈ n.primeFactors) : p ≤ maxPrimeFac n := by
   simpa only [maxPrimeFac, id_eq] using Finset.le_sup (f := id) h

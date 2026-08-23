@@ -1,12 +1,11 @@
 -- ── PASTE-READY BLOCK for Mathlib/Data/Nat/PrimeFin.lean ────────────────────────
--- TWO edits to the file:
--- (1) Add to the import block, sorted, after `public import Mathlib.Data.Countable.Defs`:
---         public import Mathlib.Data.Finset.Max
---     (for `Finset.max'`; the `Finset.sup`/`Nat.bot_eq_zero` lemmas come transitively with it).
--- (2) Insert the declarations below INSIDE the file's existing scope
---     (`namespace Nat`, `open Finset`, `variable {a b k m n p : ℕ}`), before `end Nat`.
--- Verified: compiles green + axiom-clean [propext, Classical.choice, Quot.sound] against the
--- exact import set (Mathlib.Data.Nat.PrimeFin + Mathlib.Data.Finset.Max). Every added line ≤100 chars.
+-- ONE edit to the file: insert the declarations below INSIDE its existing scope
+-- (`namespace Nat`, `open Finset`, `variable {a b k m n p : ℕ}`), before `end Nat`.
+-- NO import changes: the entire Finset.sup API used here (sup_empty, le_sup, sup_le,
+-- sup_singleton, sup_mono, exists_mem_eq_sup) and Nat.bot_eq_zero are already in the
+-- file's import closure.
+-- Verified: compiles green + axiom-clean [propext, Classical.choice, Quot.sound] with
+-- `import Mathlib.Data.Nat.PrimeFin` alone. Every added line ≤ 100 chars.
 -- ────────────────────────────────────────────────────────
 
 /-- The largest prime factor of `n`, or `0` when `n` has no prime factors, i.e. when `n ≤ 1`.
@@ -21,12 +20,8 @@ def maxPrimeFac (n : ℕ) : ℕ := n.primeFactors.sup id
   simp only [maxPrimeFac, primeFactors_one, Finset.sup_empty, Nat.bot_eq_zero]
 
 lemma maxPrimeFac_mem (hn : 1 < n) : maxPrimeFac n ∈ n.primeFactors := by
-  have h : n.primeFactors.Nonempty := nonempty_primeFactors.mpr hn
-  have he : maxPrimeFac n = n.primeFactors.max' h := by
-    show n.primeFactors.sup id = n.primeFactors.max' h
-    rw [Finset.max'_eq_sup', Finset.sup'_eq_sup]
-  rw [he]
-  exact n.primeFactors.max'_mem h
+  obtain ⟨p, hp, he⟩ := n.primeFactors.exists_mem_eq_sup (nonempty_primeFactors.mpr hn) id
+  simpa only [maxPrimeFac, he, id_eq] using hp
 
 lemma le_maxPrimeFac (h : p ∈ n.primeFactors) : p ≤ maxPrimeFac n := by
   simpa only [maxPrimeFac, id_eq] using Finset.le_sup (f := id) h
