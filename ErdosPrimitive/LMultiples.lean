@@ -7,27 +7,27 @@ import ErdosPrimitive.PrimeFactor
 /-!
 # L-multiples and the trichotomy (Lichtman §2)
 
-The set of **L-multiples** of `a` (paper eq. (1.5)) is
+The set of L-multiples of `a` (paper eq. (1.5)) is
 
   `L_a = { b·a : every prime dividing b is ≥ P(a) }`,
 
 where `P(a)` is the largest prime factor (`maxPrimeFac`). This file defines `L_a` (`LMul`) and proves
-**Lemma 2.1 (the trichotomy)**: for `a, a' ≥ 2`, if `L_a` and `L_{a'}` share a nonzero element then
-`a ∈ L_{a'}` or `a' ∈ L_a`. It is elementary divisibility combinatorics — the first genuinely
-mathematical result of the proof — and is unblocked by the numerics (risk R3).
+Lemma 2.1 (the trichotomy): for `a, a' ≥ 2`, if `L_a` and `L_{a'}` share a nonzero element then
+`a ∈ L_{a'}` or `a' ∈ L_a`. The remaining results give set containment, disjointness for
+L-primitive sets, and transitivity of L-divisibility.
 
-The crux (`dvd_or_dvd_of_rough`): if `b·a = b'·a'` with `b` a `P(a)`-rough cofactor and `b'` a
+The key divisibility lemma (`dvd_or_dvd_of_rough`) says that if `b·a = b'·a'` with `b` a `P(a)`-rough cofactor and `b'` a
 `P(a')`-rough cofactor, then `b ∣ b'` or `b' ∣ b`. Proof: were neither true, comparing prime
 valuations across `b·a = b'·a'` produces primes `u` (with `b` exceeding `b'` at `u`) and `w` (with
 `b'` exceeding `b` at `w`); roughness forces `P(a) ≤ u ≤ P(a')` and `P(a') ≤ w ≤ P(a)`, so
-`u = w = P(a) = P(a')`, and then `b` both exceeds and is exceeded by `b'` at that prime — absurd.
+`u = w = P(a) = P(a')`, contradicting the opposing valuation inequalities at that prime.
 -/
 
 open Finset
 
 namespace ErdosPrimitive
 
-/-- The set of **L-multiples** of `a`: numbers `b·a` whose cofactor `b` is `P(a)`-rough (every prime
+/-- The set of L-multiples of `a`: numbers `b·a` whose cofactor `b` is `P(a)`-rough (every prime
 dividing `b` is `≥ P(a)`). Note `a ∈ L_a` (take `b = 1`). -/
 def LMul (a : ℕ) : Set ℕ :=
   {n | ∃ b, n = b * a ∧ ∀ p : ℕ, p.Prime → p ∣ b → maxPrimeFac a ≤ p}
@@ -49,7 +49,7 @@ theorem maxPrimeFac_le_of_dvd {m n : ℕ} (hmn : m ∣ n) (hn : n ≠ 0) :
       exacts [maxPrimeFac_zero, maxPrimeFac_one]
     omega
 
-/-- **`a ∈ L_{a'}` iff `L_a ⊆ L_{a'}`** (Lichtman, §2, line 299): membership of `a` in `L_{a'}` is
+/-- `a ∈ L_{a'}` iff `L_a ⊆ L_{a'}` (Lichtman, §2, line 299): membership of `a` in `L_{a'}` is
 exactly containment of the whole L-multiple set. -/
 theorem lmul_subset_iff {a a' : ℕ} (ha : 2 ≤ a) :
     LMul a ⊆ LMul a' ↔ a ∈ LMul a' := by
@@ -64,7 +64,7 @@ theorem lmul_subset_iff {a a' : ℕ} (ha : 2 ≤ a) :
     · exact hPaa'.trans (hbr p hp hpb)
     · exact hcr p hp hpc
 
-/-- **The divisibility crux behind the trichotomy.** If `b·a = b'·a'` with `b` a `P(a)`-rough
+/-- Cofactor divisibility for the trichotomy. If `b·a = b'·a'` with `b` a `P(a)`-rough
 cofactor and `b'` a `P(a')`-rough cofactor (all nonzero), then `b ∣ b'` or `b' ∣ b`. -/
 theorem dvd_or_dvd_of_rough {a a' b b' : ℕ} (ha : a ≠ 0) (ha' : a' ≠ 0) (hb : b ≠ 0) (hb' : b' ≠ 0)
     (heq : b * a = b' * a')
@@ -78,12 +78,12 @@ theorem dvd_or_dvd_of_rough {a a' b b' : ℕ} (ha : a ≠ 0) (ha' : a' ≠ 0) (h
   have hfeq : b.factorization + a.factorization = b'.factorization + a'.factorization := by
     have h := congrArg Nat.factorization heq
     rwa [Nat.factorization_mul hb ha, Nat.factorization_mul hb' ha'] at h
-  -- a prime `u` where `b` beats `b'`
+  -- Choose a prime `u` with a larger valuation in `b` than in `b'`.
   have h1 : ¬ b.factorization ≤ b'.factorization := fun h =>
     hbb' ((Nat.factorization_le_iff_dvd hb hb').mp h)
   rw [Finsupp.le_def] at h1; push_neg at h1
   obtain ⟨u, hu⟩ := h1
-  -- a prime `w` where `b'` beats `b`
+  -- Choose a prime `w` with a larger valuation in `b'` than in `b`.
   have h2 : ¬ b'.factorization ≤ b.factorization := fun h =>
     hb'b ((Nat.factorization_le_iff_dvd hb' hb).mp h)
   rw [Finsupp.le_def] at h2; push_neg at h2
@@ -116,7 +116,7 @@ theorem dvd_or_dvd_of_rough {a a' b b' : ℕ} (ha : a ≠ 0) (ha' : a' ≠ 0) (h
   rw [← huw] at hw
   omega
 
-/-- **Lemma 2.1 (trichotomy).** For `a, a' ≥ 2`, if `L_a` and `L_{a'}` share a nonzero element then
+/-- Lemma 2.1 (trichotomy). For `a, a' ≥ 2`, if `L_a` and `L_{a'}` share a nonzero element then
 `a ∈ L_{a'}` or `a' ∈ L_a`. -/
 theorem trichotomy {a a' : ℕ} (ha : 2 ≤ a) (ha' : 2 ≤ a') {n : ℕ} (hn : n ≠ 0)
     (h : n ∈ LMul a) (h' : n ∈ LMul a') : a ∈ LMul a' ∨ a' ∈ LMul a := by
@@ -137,7 +137,7 @@ theorem trichotomy {a a' : ℕ} (ha : 2 ≤ a) (ha' : 2 ≤ a') {n : ℕ} (hn : 
     · rw [← heq, hc]; ring
     · exact fun p hp hpc => hbr p hp (by rw [hc]; exact hpc.mul_left b')
 
-/-- **Set form of the trichotomy.** Two L-multiple sets sharing a nonzero element are nested:
+/-- Set form of the trichotomy. Two L-multiple sets sharing a nonzero element are nested:
 `L_a ⊆ L_{a'}` or `L_{a'} ⊆ L_a`. -/
 theorem lmul_subset_or_subset {a a' : ℕ} (ha : 2 ≤ a) (ha' : 2 ≤ a') {n : ℕ} (hn : n ≠ 0)
     (h : n ∈ LMul a) (h' : n ∈ LMul a') : LMul a ⊆ LMul a' ∨ LMul a' ⊆ LMul a := by
@@ -145,8 +145,8 @@ theorem lmul_subset_or_subset {a a' : ℕ} (ha : 2 ≤ a) (ha' : 2 ≤ a') {n : 
   · exact Or.inl ((lmul_subset_iff ha).mpr haa')
   · exact Or.inr ((lmul_subset_iff ha').mpr ha'a)
 
-/-- **Corollary 2.2.** If `a' ∉ L_a` and `a ∉ L_{a'}` (as when both belong to an L-primitive set),
-then `L_a` and `L_{a'}` meet only possibly at `0`: every nonzero common element is impossible. -/
+/-- Corollary 2.2. If `a' ∉ L_a` and `a ∉ L_{a'}` (as when both belong to an L-primitive set),
+then `L_a ∩ L_{a'}` is contained in `{0}`. -/
 theorem lmul_inter_subset_zero {a a' : ℕ} (ha : 2 ≤ a) (ha' : 2 ≤ a')
     (hna : a' ∉ LMul a) (hna' : a ∉ LMul a') : LMul a ∩ LMul a' ⊆ {0} := by
   intro n hn
@@ -156,18 +156,18 @@ theorem lmul_inter_subset_zero {a a' : ℕ} (ha : 2 ≤ a) (ha' : 2 ≤ a')
   · exact hna' h
   · exact hna h
 
-/-- **L-divisibility is transitive**: if `a ∈ L_b` and `b ∈ L_c` (with `a, b ≥ 2`) then `a ∈ L_c`.
+/-- L-divisibility is transitive: if `a ∈ L_b` and `b ∈ L_c` (with `a, b ≥ 2`) then `a ∈ L_c`.
 (`a ∈ L_b ↔ L_a ⊆ L_b`, so the containments chain and `a ∈ L_a ⊆ L_c`.) -/
 theorem mem_LMul_trans {a b c : ℕ} (ha : 2 ≤ a) (hb : 2 ≤ b)
     (hab : a ∈ LMul b) (hbc : b ∈ LMul c) : a ∈ LMul c :=
   (((lmul_subset_iff ha).mpr hab).trans ((lmul_subset_iff hb).mpr hbc)) (self_mem_LMul a)
 
-/-- A set `A ⊆ ℕ` is **L-primitive** if no member is an L-multiple of another: for distinct
+/-- A set `A ⊆ ℕ` is L-primitive if no member is an L-multiple of another: for distinct
 `a, a' ∈ A`, `a' ∉ L_a`. Strictly weaker than primitive (Lichtman, Definition 1.6). -/
 def IsLPrimitive (A : Set ℕ) : Prop :=
   ∀ ⦃a a' : ℕ⦄, a ∈ A → a' ∈ A → a ≠ a' → a' ∉ LMul a
 
-/-- **Corollary 2.2 for L-primitive sets.** In an L-primitive set of integers `≥ 2`, the L-multiple
+/-- Corollary 2.2 for L-primitive sets. In an L-primitive set of integers `≥ 2`, the L-multiple
 sets of distinct members meet only possibly at `0`. -/
 theorem lmul_inter_subset_zero_of_isLPrimitive {A : Set ℕ} (hA2 : ∀ a ∈ A, 2 ≤ a)
     (hA : IsLPrimitive A) {a a' : ℕ} (ha : a ∈ A) (ha' : a' ∈ A) (hne : a ≠ a') :

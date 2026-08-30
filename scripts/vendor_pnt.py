@@ -1,38 +1,24 @@
 #!/usr/bin/env python3
-"""Vendor Mertens' theorems from PrimeNumberTheoremAnd into ErdosPrimitive/Vendor/PNT/.
+"""Copy Mertens' theorems into ErdosPrimitive/Vendor/PNT/.
 
-WHY THIS SCRIPT EXISTS
-----------------------
-PrimeNumberTheoremAnd (PNT+) proves all three of Mertens' theorems, sorry-free and
-native_decide-free, under Apache-2.0. We need them. But PNT+ pins
-`leanprover/lean4:v4.31.0` and we are on `v4.32.0`, and Lake demands an exact toolchain
-match -- so it cannot be a Lake dependency. We therefore COPY, and this script is the copy,
-so that re-vendoring against a newer PNT+ is a re-run rather than an archaeology project.
+The vendored PNT+ revision uses Lean v4.31.0; this project uses v4.32.0.
+This script copies the required Apache-2.0 sources and applies the following
+compatibility changes so the process can be repeated.
 
-Every transformation below is MECHANICAL. None of them changes a mathematical statement or
-a proof step. They fall into three classes:
+(A) Remove Architect blueprint attributes and comments. They are documentation
+    metadata and do not require a new Lake dependency here.
+(B) Remove section IntegralTest, whose results are in Mathlib v4.32.0 at
+    Mathlib/Analysis/SumIntegralComparisons.lean. Update the renamed
+    AntitoneOn.summable_of_integrableOn_Ioi_zero call and the now-implicit N
+    argument of AntitoneOn.sum_range_le_integral.
+(C) Remove vonMangoldt_nonneg bullets where gcongr now closes the goal itself.
 
-  (A) De-blueprinting. PNT+ annotates results with `@[blueprint ...]` attributes and
-      `blueprint_comment` commands, both from the `Architect` DSL. That is documentation
-      metadata for *their* blueprint, and pulling in `Architect` would be a new Lake
-      dependency for zero mathematical gain. Stripped.
+Mathematical statements and proof arguments are retained. Generated files keep
+the upstream revision, path, license, attribution, and regeneration warning.
 
-  (B) Upstreaming. PNT+'s `section IntegralTest` (the integral test for antitone functions)
-      was UPSTREAMED into Mathlib and now ships in v4.32.0's
-      `Mathlib/Analysis/SumIntegralComparisons.lean` -- essentially verbatim. Keeping PNT+'s
-      copy produces "has already been declared". Deleted, with two signature drifts fixed at
-      the call sites:
-        * `AntitoneOn.summable_of_integrable` was renamed
-          -> `AntitoneOn.summable_of_integrableOn_Ioi_zero`
-        * `AntitoneOn.sum_range_le_integral`'s `N` became implicit
-      (This is a good sign, not a bad one: it is the PNT+ -> Mathlib pipeline working.)
-
-  (C) Tactic drift. `gcongr` in v4.32.0 discharges the `0 ≤ Λ d` side goal by itself, so the
-      `· exact vonMangoldt_nonneg` bullets that fed it are now stale ("no goals to be
-      solved"). Removed.
-
-Usage:  python3 scripts/vendor_pnt.py /path/to/PrimeNumberTheoremAnd
+Usage: python3 scripts/vendor_pnt.py /path/to/PrimeNumberTheoremAnd
 """
+
 import os
 import re
 import subprocess
@@ -152,7 +138,7 @@ def main() -> int:
                          capture_output=True, text=True, check=True).stdout.strip()
     os.makedirs(DEST, exist_ok=True)
 
-    # --- EulerMaclaurin: taken verbatim (only the provenance banner is added) --------------
+    # EulerMaclaurin: taken verbatim (only the provenance banner is added)
     orig = "PrimeNumberTheoremAnd/EulerMaclaurin.lean"
     src = open(os.path.join(P, orig), encoding="utf-8").read()
     hdr = HEADER.format(rev=rev, orig=orig)
@@ -162,7 +148,7 @@ def main() -> int:
     open(os.path.join(DEST, "EulerMaclaurin.lean"), "w", encoding="utf-8").write(src)
     print("EulerMaclaurin.lean: verbatim + banner")
 
-    # --- Mertens ---------------------------------------------------------------------------
+    # Mertens
     orig = "PrimeNumberTheoremAnd/IEANTN/Mertens.lean"
     src = open(os.path.join(P, orig), encoding="utf-8").read()
     n_attr = src.count("@[blueprint")
@@ -176,7 +162,7 @@ def main() -> int:
     # (B) call-site fixes for the two signature drifts
     src = src.replace(".summable_of_integrable ", ".summable_of_integrableOn_Ioi_zero ")
 
-    # (C) `gcongr` now discharges `0 ≤ Λ d` itself; the feeding bullets are stale.
+    # (C) `gcongr` now discharges `0 ≤ Λ d` itself; the extra bullets are no longer needed.
     src = re.sub(r"[ \t]*·[ \t]*exact vonMangoldt_nonneg\n(?=[ \t]*·)", "", src)
 
     src = re.sub(r"^import PrimeNumberTheoremAnd\.EulerMaclaurin\s*$",
@@ -187,7 +173,7 @@ def main() -> int:
     print(f"Mertens.lean: stripped {n_attr} @[blueprint] attrs, {n_cmt} blueprint_comment(s); "
           f"dropped IntegralTest; {len(src.splitlines())} lines")
 
-    # --- license ---------------------------------------------------------------------------
+    # license
     lic = os.path.join(os.path.dirname(DEST), "..", "..", "LICENSES")
     os.makedirs(lic, exist_ok=True)
     with open(os.path.join(P, "LICENSE"), encoding="utf-8") as f:

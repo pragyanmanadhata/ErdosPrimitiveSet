@@ -5,19 +5,17 @@ Released under the Apache 2.0 license.
 import Mathlib
 
 /-!
-# The largest prime factor `P(a)`
+# The largest prime factor
 
-Mathlib has `Nat.minFac` (the *least* prime factor, the paper's `p(a)`) but **no** largest prime
-factor — the audit (`AUDIT.md` §3) flagged this as MISSING. This file supplies it and its basic API.
-It is pure `Nat`/`Finset` combinatorics, unblocked by the numerics (risk R3).
+The paper writes `P(a)` for the largest prime factor and `p(a)` for the least. The pinned
+Mathlib provides `Nat.minFac`; this file defines `maxPrimeFac` using `Nat.primeFactors`
+and proves its basic properties. The value is `0` when `a ≤ 1`.
 
-`P(a)` (paper notation) is `maxPrimeFac a`, defined as the maximum of `a.primeFactors` (a
-`Finset ℕ`), with junk value `0` when `a ≤ 1` (no prime factors). We also define `a* = a / P(a)`
-(`astar`), the paper's `a^*`.
+We also define `astar a = a / maxPrimeFac a`, the paper's `a^*`.
 
--- DESIGN QUESTION: named `maxPrimeFac` in the `ErdosPrimitive` namespace (not `Nat.maxPrimeFac`) to
--- avoid claiming a name in Mathlib's `Nat` namespace. If dot-notation `a.maxPrimeFac` is wanted
--- later, we can relocate it. -/
+-- DESIGN QUESTION: keep `maxPrimeFac` in `ErdosPrimitive`, or move it to `Nat` for
+-- dot notation? The current namespace avoids introducing a name in Mathlib's `Nat` API.
+-/
 
 open Finset
 
@@ -41,7 +39,7 @@ theorem maxPrimeFac_prime {n : ℕ} (hn : 1 < n) : (maxPrimeFac n).Prime :=
 theorem maxPrimeFac_dvd {n : ℕ} (hn : 1 < n) : maxPrimeFac n ∣ n :=
   Nat.dvd_of_mem_primeFactors (maxPrimeFac_mem hn)
 
-/-- `P(n) ≠ 0` for `1 < n`. -/
+/-- `P(n) > 0` for `1 < n`. -/
 theorem maxPrimeFac_pos {n : ℕ} (hn : 1 < n) : 0 < maxPrimeFac n :=
   (maxPrimeFac_prime hn).pos
 
@@ -80,8 +78,8 @@ theorem minFac_le_maxPrimeFac {n : ℕ} (hn : 1 < n) : n.minFac ≤ maxPrimeFac 
 
 /-! ## `a* = a / P(a)` -/
 
-/-- `a* = a / P(a)`, the paper's `a^*` — `a` with its largest prime factor divided out once
-(a plain division, **not** `ordCompl`, which would strip the whole prime power). -/
+/-- `a* = a / P(a)`, the paper's `a^*`. Division removes one occurrence of the largest
+prime factor; `ordCompl` would remove its entire prime power. -/
 noncomputable def astar (n : ℕ) : ℕ := n / maxPrimeFac n
 
 /-- `a* · P(a) = a` for `1 < a`, since `P(a) ∣ a`. -/

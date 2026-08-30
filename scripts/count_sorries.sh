@@ -1,15 +1,11 @@
 #!/usr/bin/env bash
-# Count `sorry`s in the project's own Lean sources (never in .lake/).
+# Count sorry terms in the project's Lean sources, excluding .lake/.
 #
-# Project invariant (see CLAUDE.md): every `sorry` must live in a *designated stub*.
-# Today the designated stubs are exactly the theorems in ErdosPrimitive/Main.lean.
-# A `sorry` anywhere else is a bug and fails this script.
+# Every sorry must be in a designated stub file listed below. The current list
+# contains only ErdosPrimitive/Main.lean; see AGENTS.md.
+# Strip comments first so documentation does not affect the count.
 #
-# Counting is done on Lean source with comments STRIPPED, so that prose like
-# "every theorem here is `sorry`" in a docstring does not inflate the count. We count genuine
-# `sorry` terms/tactics only.
-#
-# Portability: must run on macOS's bash 3.2 (no `mapfile`) as well as CI's bash 5.
+# Keep compatibility with macOS bash 3.2 and CI bash 5; do not use mapfile.
 #
 # Usage:
 #   scripts/count_sorries.sh          # report + enforce the invariant
@@ -18,7 +14,7 @@ set -uo pipefail
 
 cd "$(dirname "$0")/.." || exit 1
 
-# Files allowed to contain `sorry`. Keep this list SHORT and shrink it over time.
+# Files allowed to contain sorry; changes to this list require a deliberate stub decision.
 ALLOWED_SORRY_FILES=(
   "ErdosPrimitive/Main.lean"
 )

@@ -5,16 +5,12 @@ Released under the Apache 2.0 license.
 import ErdosPrimitive.Defs
 
 /-!
-# Foundational facts about `erdosWeight` and `erdosSum`
+# Basic properties of the Erdős weight and sum
 
-These are the first *proved* lemmas of the project (no `sorry`): the junk-value behaviour of
-`erdosWeight` at `0, 1`, its strict positivity for `n ≥ 2`, finiteness, and monotonicity of
-`erdosSum` under set inclusion. They are unblocked by the numerics (risk R3) and are needed
-throughout.
-
-All of these were spot-checked to compile during the Phase-0 audit; here they are stated and
-proved for real. `scripts/check_axioms.sh` should continue to report only the three standard
-axioms for anything built on this file.
+The weight vanishes at `0` and `1`, is positive for `n ≥ 2`, and is always finite.
+The sum is monotone under inclusion and additive over disjoint unions. These properties
+give the least-prime-factor partition used in §§2–4. The final lemmas describe primitive
+sets containing `2`.
 -/
 
 open scoped ENNReal
@@ -50,15 +46,14 @@ theorem erdosWeight_pos {n : ℕ} (hn : 2 ≤ n) : 0 < erdosWeight n := by
   rw [erdosWeight, ENNReal.ofReal_pos]
   exact one_div_pos.mpr (mul_pos hn0 hlog)
 
-/-- The weight is `≠ 0` exactly for `n ≥ 2`. -/
+/-- For `n ≥ 2`, the weight is nonzero. -/
 theorem erdosWeight_ne_zero {n : ℕ} (hn : 2 ≤ n) : erdosWeight n ≠ 0 :=
   (erdosWeight_pos hn).ne'
 
 /-! ## Monotonicity of the sum
 
-The single most-used structural fact about `erdosSum`: it is monotone in the index set, with **no**
-summability hypothesis (a payoff of the `ℝ≥0∞` design). This is what the main inequality
-`erdosSum A ≤ erdosConstant` is ultimately an instance of, once `A` is compared to the primes. -/
+Since the weights take values in `ℝ≥0∞`, set inclusion gives a sum inequality without a
+summability hypothesis. -/
 
 /-- `A ⊆ B → erdosSum A ≤ erdosSum B`. -/
 theorem erdosSum_mono {A B : Set ℕ} (h : A ⊆ B) : erdosSum A ≤ erdosSum B :=
@@ -81,14 +76,12 @@ theorem erdosWeight_eq_zero_iff {n : ℕ} : erdosWeight n = 0 ↔ n ≤ 1 := by
     rcases (by omega : n = 0 ∨ n = 1) with rfl | rfl
     exacts [erdosWeight_zero, erdosWeight_one]
 
-/-! ## Countable additivity over a partition
+/-! ## Sums over a partition
 
-The structural backbone of the paper's `f(A) = ∑_p f(A_p)`: `erdosSum` is countably additive over a
-pairwise-disjoint indexed union. This holds with **no** summability side condition — the payoff of
-`ℝ≥0∞` — and specialises (indexing by primes, `s p = {a ∈ A : p(a) = p}`) to the least-prime-factor
-decomposition used throughout §2–§4. -/
+Additivity over disjoint unions gives the paper's decomposition `f(A) = ∑_p f(A_p)` by
+least prime factor. No summability hypothesis is needed in `ℝ≥0∞`. -/
 
-/-- **Countable additivity.** For pairwise-disjoint `s : ι → Set ℕ`,
+/-- Countable additivity. For pairwise-disjoint `s : ι → Set ℕ`,
 `erdosSum (⋃ i, s i) = ∑' i, erdosSum (s i)`. -/
 theorem erdosSum_iUnion_of_disjoint {ι : Type*} {s : ι → Set ℕ}
     (h : Set.univ.PairwiseDisjoint s) :
@@ -96,7 +89,7 @@ theorem erdosSum_iUnion_of_disjoint {ι : Type*} {s : ι → Set ℕ}
   unfold erdosSum
   exact ENNReal.tsum_biUnion (f := fun n => erdosWeight n) h
 
-/-- **Least-prime-factor partition** (the paper's `f(A) = ∑_p f(A_p)`, §2). `erdosSum A` equals the
+/-- Least-prime-factor partition (the paper's `f(A) = ∑_p f(A_p)`, §2). `erdosSum A` equals the
 sum over `k` of `erdosSum` of the fibre `{a ∈ A : p(a) = k}` (least prime factor `p(a) = minFac a`).
 Only prime `k` contribute — the fibres at other `k` contain no `a ≥ 2` — but the statement needs no
 hypothesis on `A`, since it merely regroups `A` by `minFac`. -/
@@ -126,15 +119,13 @@ theorem IsPrimitive.eq_of_dvd {A : Set ℕ} (hA : IsPrimitive A) {a b : ℕ}
     (ha : a ∈ A) (hb : b ∈ A) (hab : a ∣ b) : a = b :=
   hA.2 ha hb hab
 
-/-- **In a primitive set containing `2`, every other element is odd.** (The `2 ∈ A` branch of the
-main theorem rests on this: it forces every `a ≠ 2` to have odd, hence `> 2`, least prime factor.) -/
+/-- In a primitive set containing `2`, every other element is odd. -/
 theorem IsPrimitive.not_two_dvd_of_ne_two {A : Set ℕ} (hA : IsPrimitive A) (h2 : 2 ∈ A)
     {a : ℕ} (ha : a ∈ A) (hne : a ≠ 2) : ¬ 2 ∣ a :=
   fun hdvd => hne (hA.eq_of_dvd h2 ha hdvd).symm
 
-/-- In a primitive set containing `2`, the least-prime-factor fibre at `2` is exactly `{2}`
-(everything else has odd, hence `> 2`, least prime factor). This makes the `2`-term of the
-least-prime-factor partition `erdosSum {a ∈ A | p(a) = 2} = erdosSum {2}`. -/
+/-- In a primitive set containing `2`, the least-prime-factor fibre at `2` is `{2}`.
+This identifies the `2`-term in the least-prime-factor partition. -/
 theorem IsPrimitive.minFac_fiber_two {A : Set ℕ} (hA : IsPrimitive A) (h2 : 2 ∈ A) :
     {a ∈ A | Nat.minFac a = 2} = {2} := by
   ext a

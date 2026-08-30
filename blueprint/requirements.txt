@@ -1,7 +1,4 @@
-# Blueprint toolchain (Python). Pinned loosely; leanblueprint pulls in plasTeX,
-# plastexdepgraph, plastexshowmore.
-#
-# NOTE: plastexdepgraph depends on pygraphviz, which is built from source and needs the
-# graphviz C headers. On Debian/Ubuntu: `apt install graphviz libgraphviz-dev`.
-# On macOS: `brew install graphviz`.
+# leanblueprint includes plasTeX and the dependency-graph plugins.
+# pygraphviz needs Graphviz headers: libgraphviz-dev on Debian/Ubuntu,
+# or graphviz from Homebrew on macOS.
 leanblueprint

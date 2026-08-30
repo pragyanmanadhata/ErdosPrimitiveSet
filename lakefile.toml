@@ -2,19 +2,15 @@ name = "ErdosPrimitive"
 version = "0.1.0"
 defaultTargets = ["ErdosPrimitive"]
 
-# Pinned to the Mathlib *stable release* tag v4.32.0, whose own `lean-toolchain`
-# is `leanprover/lean4:v4.32.0` -- matching ours exactly. Using a release tag
-# (rather than `main`) means `lake exe cache get` always finds prebuilt oleans
-# and CI is reproducible. See CLAUDE.md ("Toolchain / Mathlib pin") before bumping.
+# Lean and Mathlib use the same stable release. The committed manifest records
+# exact dependency revisions; see AGENTS.md before changing the pin.
 [[require]]
 name = "mathlib"
 git = "https://github.com/leanprover-community/mathlib4.git"
 rev = "v4.32.0"
 
-# `globs` (rather than the default root-only build) so that `lake build` compiles EVERY module
-# under ErdosPrimitive/, including ErdosPrimitive/Vendor/PNT/*. Those are not imported by
-# ErdosPrimitive.lean -- deliberately, so that Defs/Main don't pay Mertens' ~2.5 min build --
-# but they must still be built and axiom-checked by CI, so they need to be in the target.
+# Build every module, including the vendored Mertens files. The root module does
+# not import them, but CI still needs to build and check them.
 [[lean_lib]]
 name = "ErdosPrimitive"
 globs = ["ErdosPrimitive", "ErdosPrimitive.+"]

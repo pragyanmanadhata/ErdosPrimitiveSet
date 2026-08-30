@@ -1,14 +1,7 @@
-% The blueprint content.
-%
-% Conventions (leanblueprint):
-%   \lean{Foo.bar}  -- the Lean declaration realising this item
-%   \leanok         -- this item IS done in Lean (definition written / theorem PROVED)
-%   \uses{lab1,...} -- dependencies, which drive the dependency graph
-%   \notready       -- explicitly not ready to be worked on yet
-%
-% PHASE 0 RULE: \leanok goes on DEFINITIONS (they are really written) but on NO PROOF,
-% because every theorem in ErdosPrimitive/Main.lean is currently `sorry`. Do not add
-% \leanok to a theorem until its `sorry` is gone.
+% Informal statements and their Lean references.
+% \lean{...} links a declaration; \uses{...} records dependencies.
+% Use \leanok only for implemented definitions and checked proofs without sorry.
+% \notready marks work whose dependencies are still missing.
 
 \chapter{The statement}
 
@@ -68,34 +61,35 @@
   \notready
   $f(\mathcal{P}) > 1.60$.
 
-  \textbf{This is load-bearing and it is hard.} The tail of $f(\mathcal{P})$ decays only like
-  $1/\log X$, so partial summation alone would require every prime up to about $e^{24} \approx
-  2.6 \cdot 10^{10}$. A genuine proof needs a moderate partial sum \emph{plus} an explicit
-  Mertens-type lower bound on the tail. See \texttt{AUDIT.md}.
+  This lower bound is needed for the main proof. The paper notes that the
+  prime-sum tail is $O(1/\log X)$, so direct partial sums converge slowly.
+  The planned proof combines a moderate partial sum with an explicit
+  Mertens-type lower bound on the tail. This estimate remains unproved in
+  Lean; see \texttt{AUDIT.md}.
 \end{lemma}
 
 \section{Side statements}
 
-These are the remaining sorried stubs in \texttt{ErdosPrimitive/Main.lean}.
+Additional statements from \texttt{ErdosPrimitive/Main.lean}; the index-type identity
+is proved, while the others remain unfinished.
 
 \begin{lemma}[Finiteness]\label{lem:constant_lt_top}
   \lean{ErdosPrimitive.erdosConstant_lt_top}
   \uses{def:erdosConstant}
   \notready
-  $f(\mathcal{P}) < \infty$. Needed for Theorem~\ref{thm:eps} to have content at all.
+  $f(\mathcal{P}) < \infty$. Needed for Theorem~\ref{thm:eps} to give a finite upper bound.
 \end{lemma}
 
 \begin{lemma}[$f(\mathcal{P}) < 1.637$]\label{lem:constant_lt}
   \lean{ErdosPrimitive.erdosConstant_lt}
   \uses{def:erdosConstant}
   \notready
-  Pins the constant $1.6366\ldots$. \emph{Not} used by Theorem~\ref{thm:eps}.
+  Gives a numerical upper bound for the constant. It is not used by Theorem~\ref{thm:eps}.
 \end{lemma}
 
 \begin{lemma}[Index-type bridge]\label{lem:constant_bridge}
-  \lean{ErdosPrimitive.erdosConstant_eq_erdosSum_setOf_prime}
+  \lean{ErdosPrimitive.erdosConstant_eq_erdosSum_setOf_prime}\leanok
   \uses{def:erdosSum,def:erdosConstant}
-  \notready
   $f(\mathcal{P}) = f(\{p : p \text{ prime}\})$, reconciling the sum over the subtype
   \texttt{Nat.Primes} with the sum over a \texttt{Set}~$\mathbb{N}$.
 \end{lemma}
@@ -107,16 +101,17 @@ These are the remaining sorried stubs in \texttt{ErdosPrimitive/Main.lean}.
   For primitive $A$, the real series $\sum_{a \in A} 1/(a\log a)$ is summable and bounded by
   $\sum_p 1/(p \log p)$. The summability half is Erd\H{o}s's 1935 theorem; here it is a
   \emph{consequence} of Theorem~\ref{thm:eps} plus Lemma~\ref{lem:constant_lt_top}, which is
-  precisely the payoff of working in $\mathbb{R}_{\ge0}^\infty$. (Lean:
+  a consequence of working in $\mathbb{R}_{\ge0}^\infty$. (Lean:
   \texttt{summable\_erdosWeightReal\_of\_isPrimitive} and
   \texttt{summable\_erdosWeightReal\_primes} carry the two \texttt{Summable} obligations.)
 \end{theorem}
 
 \chapter{Roadmap (Lichtman \S2--\S4)}
 
-Only \S2--\S4 of the paper are on the critical path for Theorem~\ref{thm:eps}; \S5, \S6 and
-Theorem 1.5 are orthogonal. The ladder below is the intended order of work. Nothing here is
-formalized yet.
+Theorem~\ref{thm:eps} uses \S2--\S4; \S5, \S6, and Theorem 1.5 are outside this proof.
+The L-multiple preliminaries and trichotomy are formalized. The other results listed
+below remain unfinished; the rearrangement inequality and integral needed for
+Proposition 4.2 have separate Lean proofs.
 
 Throughout, $P(a)$ is the largest prime factor of $a$, $a^* = a/P(a)$, and
 \[ \mathrm{L}_a := \{ ba \in \mathbb{N} \;:\; p \mid b \Rightarrow p \ge P(a) \} \]
@@ -125,10 +120,9 @@ $\mu_x := e^{\gamma} \log x \prod_{p<x} \left(1 - \tfrac1p\right)$; Mertens' thi
 $\mu_x \to 1$.
 
 \begin{lemma}[Trichotomy; Lichtman Lem 2.1]\label{lem:trichot}
-  \notready
-  For integers $a, a' > 1$: if $\mathrm{L}_a \cap \mathrm{L}_{a'} \ne \emptyset$ then
-  $a \in \mathrm{L}_{a'}$ or $a' \in \mathrm{L}_a$. Hence the sets $\mathrm{L}_a$ are pairwise
-  disjoint or nested.
+  \lean{ErdosPrimitive.trichotomy}\leanok
+  For integers $a,a'>1$, if $\mathrm{L}_a$ and $\mathrm{L}_{a'}$
+  share a nonzero element, then $a\in\mathrm{L}_{a'}$ or $a'\in\mathrm{L}_a$.
 \end{lemma}
 
 \begin{lemma}[Explicit monotone bounds; Lichtman Lem 2.4]\label{lem:monotonic}
@@ -143,7 +137,7 @@ $\mu_x \to 1$.
       1 + \frac{1}{2(\log x)^2} & x > 2 \cdot 10^9\end{cases}
   \]
 
-  \textbf{Two hard inputs.} (i) Rosser--Schoenfeld 1962, Theorem 7 --- the only explicit-constant
+  Two inputs remain: (i) Rosser--Schoenfeld 1962, Theorem 7 --- the only explicit-constant
   citation in the paper, and \emph{absent from Mathlib}. (ii) A finite verification that
   $\mu_p < 1$ for the first $10^8$ odd primes. See \texttt{AUDIT.md}.
 \end{lemma}
@@ -151,7 +145,7 @@ $\mu_x \to 1$.
 \begin{lemma}[Disjointness of $\mathrm{L}_{ac}$; Lichtman Lem 3.1]\label{lem:disjointLac}
   \uses{lem:trichot}
   \notready
-  The key new lemma. If $A$ is primitive with all elements composite, $v \in (0,1)$, and
+  If $A$ is primitive with all elements composite, $v \in (0,1)$, and
   $P(a)^{1+v} > a$ for all $a \in A$, then the sets $\mathrm{L}_{ac}$ --- over $a \in A$ and
   $c \in C_a^v := \{c : p \mid c \Rightarrow p \in [P(a^*), P(a^*)^{1/\sqrt{v}})\}$ --- are
   pairwise disjoint.
@@ -160,7 +154,7 @@ $\mu_x \to 1$.
 \begin{proposition}[Density bound; Lichtman Prop 3.3]\label{prop:maindensity}
   \uses{lem:disjointLac,lem:monotonic}
   \notready
-  The key new ingredient. Under the hypotheses above,
+  Under the hypotheses above,
   $\mathrm{d}(\mathrm{L}_{A_n}) \le \sqrt{v}\, r_q \, \mathrm{d}(\mathrm{L}_n)$, where
   $r_q = M_q/m_q$. This refines the trivial bound $1$ and quantifies the fact that $A$ contains
   few elements $a$ with $P(a)$ only slightly less than $a$.
@@ -175,8 +169,7 @@ $\mu_x \to 1$.
 \end{proposition}
 
 \begin{corollary}[Every odd prime is Erd\H{o}s strong; Lichtman Thm 1.3 / Cor 4.3]\label{cor:oddstrong}
-  % NO \lean{...} here: there is no Lean declaration for this yet. (It must NOT be tagged with
-  % ErdosPrimitive.erdos_primitive -- that is Theorem 1.2, a different statement.)
+  % No Lean declaration yet; erdos_primitive states Theorem 1.2, not this corollary.
   \uses{prop:oddstrong}
   \notready
   For primitive $A$ and any prime $p > 2$, $f(A_p) \le f(p)$; quantitatively
@@ -189,5 +182,5 @@ $\mu_x \to 1$.
   \uses{cor:oddstrong}
   \notready
   For any primitive set $A$ with $2 \notin A$, we have $f(A) < 1.60$. (The proof gives
-  $f(A) \le 2(C_1 + C_2) \le 1.595$, with $C_1 = 0.5463\ldots$ and $C_2 = 0.251135\ldots$.)
+  $f(A) \le 2(C_1 + C_2) \le 1.595$, with $C_1 = 0.5463\ldots$ and the upper bound $C_2 \le 0.251135\ldots$.)
 \end{theorem}

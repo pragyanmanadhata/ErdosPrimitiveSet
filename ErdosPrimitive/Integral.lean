@@ -7,27 +7,19 @@ import Mathlib
 /-!
 # The `π/4` integral
 
-Proposition 4.2 of Lichtman's proof turns a limit of Riemann–Stieltjes sums into the constant
+Proposition 4.2 uses `∫₀¹ dv / (2 √v (1 + v)) = π/4`.
 
-  `∫₀¹ dv / (2 √v (1 + v)) = π/4`.
-
-This file proves that integral. It is self-contained analysis, unblocked by the numerics (R3).
-
-The antiderivative is `F(v) = arctan(√v)`: on `(0, ∞)`, `F'(v) = 1/(2√v(1+v))` by the chain rule
-(`arctan'(√v) · (√v)' = (1/(1+v)) · (1/(2√v))`). `F` is continuous on `[0,1]`, so the fundamental
-theorem of calculus (`integral_eq_sub_of_hasDerivAt_of_le`, which asks for the derivative only on the
-*open* interval — the endpoint singularity at `0` is not an obstacle) gives
-`∫₀¹ F' = F 1 − F 0 = arctan 1 − arctan 0 = π/4`.
-
-The one nontrivial ingredient is that `F'` is interval-integrable despite the `1/(2√v)` singularity at
-`0`; we dominate it by `v^(-1/2)`, integrable since `-1 < -1/2`.
+The antiderivative `F(v) = arctan(√v)` is continuous on `[0,1]` and has the required
+derivative on `(0,1)`. The integrand is bounded by `v^(-1/2)`, which is integrable at zero.
+The fundamental theorem of calculus then gives
+`∫₀¹ F' = arctan 1 − arctan 0 = π/4`.
 -/
 
 open Real MeasureTheory intervalIntegral Set
 
 namespace ErdosPrimitive
 
-/-- **The antiderivative.** On `(0, ∞)`, `arctan ∘ √` has derivative `1/(2√v(1+v))`. -/
+/-- On `(0, ∞)`, `arctan ∘ √` has derivative `1/(2√v(1+v))`. -/
 theorem hasDerivAt_arctan_sqrt {v : ℝ} (hv : 0 < v) :
     HasDerivAt (fun v => Real.arctan (Real.sqrt v)) (1 / (2 * Real.sqrt v * (1 + v))) v := by
   have hsv : Real.sqrt v ≠ 0 := Real.sqrt_ne_zero'.mpr hv
@@ -66,7 +58,7 @@ theorem intervalIntegrable_integrand :
     rw [Real.norm_eq_abs, abs_of_nonneg (one_div_pos.mpr hden).le, hrpow]
     exact one_div_le_one_div_of_le hsv (by nlinarith [hsv, hv0, mul_pos hsv hv0])
 
-/-- **The `π/4` integral** (Lichtman, Proposition 4.2). -/
+/-- The `π/4` integral (Lichtman, Proposition 4.2). -/
 theorem integral_arctan_sqrt_deriv :
     ∫ v in (0 : ℝ)..1, 1 / (2 * Real.sqrt v * (1 + v)) = Real.pi / 4 := by
   rw [integral_eq_sub_of_hasDerivAt_of_le (by norm_num) continuousOn_arctan_sqrt

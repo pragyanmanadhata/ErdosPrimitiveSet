@@ -1,27 +1,22 @@
 #!/usr/bin/env python3
-"""
-R2 · Part 0 — pin the strict/non-strict convention, and compute the HONEST achievable
-effective constant per convention as a function of the handoff x1.
+"""R2, part 0: product conventions and cutoff-dependent constants.
 
-  paper mu_x  (TeX eq 2.1, STRICT):   mu_x = e^g log x prod_{p <  x}(1-1/p)
-  vendored nu_x = exp(E3 x) (Mertens.lean:1890, NON-STRICT p <= floor x):
-                                      nu_x = e^g log x prod_{p <= floor x}(1-1/p)
+  Strict paper product (TeX equation 2.1):
+    mu_x = e^g log x prod_{p < x}(1-1/p)
+  Non-strict vendored product (Mertens.lean:1890):
+    nu_x = exp(E3 x) = e^g log x prod_{p <= floor x}(1-1/p)
 
-They agree for non-integer x; at a prime q, nu_q = (1-1/q) mu_q, i.e. mu_q = nu_q * q/(q-1).
+They agree for non-integer x. At a prime q,
+    mu_q = nu_q * q/(q-1) = lim_{y up q} nu_y.
+The upper-bound transfer uses this left limit. The prime-infimum calculation
+also needs the correction factor at each prime.
 
-WHY IT MATTERS. The vendored bound controls nu (=exp E3). The strict mu is what the final
-chain's M_x/m_q are built from. The transfer nu -> mu is by the LEFT LIMIT mu_q = lim_{y up q} nu_y
-(verified below), which costs NOTHING on the M-side (sup over reals: the two functions agree off a
-measure-zero set) but means the achievable constant, if we prove a bound on nu over all reals y>=x1,
-is  sup_{y>=x1} |nu_y - 1| log y  -- the NON-STRICT sup -- not the strict one.
-
-The "honest constant" for cutoff x1 is therefore, per convention,
-     C_honest(x1) = sup_{x >= x1} |mu_x - 1| * log x        (strict; a lower bound on what's needed)
-     C_honest~(x1) = sup_{x >= x1} |nu_x - 1| * log x        (non-strict; what the nu-route can give)
-
-We also report |E3| log x = |log nu| log x (what an effective E3.abs_le literally bounds; slightly
-larger than |nu-1| log x). All sampling is at mp precision; the reported argmax value is re-checked
-with an outward-rounded iv interval.
+The quantities sampled for cutoff x1 are
+    sup_{x >= x1} |mu_x - 1| log x,
+    sup_{x >= x1} |nu_x - 1| log x,
+and |E3 x| log x = |log nu_x| log x for comparison with E3.abs_le.
+Sampling uses mp precision; selected maxima are rechecked with outward-rounded
+iv intervals. Finite samples do not certify the supremum over the infinite tail.
 """
 
 from fractions import Fraction
@@ -94,7 +89,7 @@ def E3(x):
     return _CUMARR[k] + mp.log(mp.log(x)) + GAMMA
 
 
-# ---- exact-interval recheck at a specific real x (rational-ish) ----
+# Interval recheck at an exact rational x.
 def mu_strict_iv(x_rat):
     """x_rat a Fraction; strict mu as outward interval."""
     xf = float(x_rat)
@@ -190,7 +185,7 @@ def main():
               f"{mp.nstr(sn,10):>14} @x={mp.nstr(xn,6):>10} | {mp.nstr(se,10):>14}")
     print()
 
-    # (iv) outward-rounded recheck of the two headline sups (strict@2, nonstrict@7)
+    # (iv) interval recheck of the selected excursions (strict@2, nonstrict@7)
     print("Interval recheck of the two headline sups:")
     x2 = Fraction(2)            # mu_strict at x=2: primes < 2 = none, prod = 1
     mu2 = mu_strict_iv(x2)
@@ -229,10 +224,8 @@ if __name__ == "__main__":
     main()
 
 
-# ======================================================================================
-# Part 1 — the feasibility ladder, and the 0.049-vs-0.38 target reconciliation.
-# ======================================================================================
-# All from r2.py's verified paper-faithful chain: B0 = 2(C1+C2)|_{M=1} = 1.5931786695...
+# Part 1: cutoff estimates and the 0.049 versus 0.38 target comparison.
+# From the numerical model in r2.py: B0 = 2(C1+C2)|_{M=1} = 1.5931786695...
 # with the mu_23 tail (the paper's own eq (4.6) convention).  f(A) <= B0 * M.
 B0 = mp.mpf('1.593178669527015323294291153')
 FP = mp.mpf('1.6366')          # f(P) (Cohen; the conjecture's RHS)
@@ -244,7 +237,7 @@ def ladder():
     print(f"  paper-faithful B0 = 2(C1+C2)|_M=1 = {mp.nstr(B0,10)}  (mu_23 tail, r2.py)")
     print(f"  f(A) <= B0 * M,  M = 1 + <bound at cutoff T>.")
     print()
-    # Two defensible targets, both derived here (NOT inherited):
+    # Compare the paper's endpoint with the conditional prime-sum endpoint.
     targets = [
         ("reproduce Thm 4.4  f(A) < 1.60", mp.mpf('1.60')),
         ("close conjecture   f(A) < f(P)=1.6366", FP),
@@ -262,7 +255,7 @@ def ladder():
     print("   C*=0.314 at 1e5. Both are re-derived, not inherited; the discrepancy is B0 mu_23 vs mu_31.)")
     print()
 
-    # LADDER: for each target, order in {1,2}, min cutoff T to admit a given constant, and pi(T).
+    # For each target and order, estimate the cutoff T and prime count.
     def piapprox(logT):
         # pi(e^L) ~ e^L / L ; report log10.
         return (logT - mp.log(logT)) / mp.log(10)
@@ -289,7 +282,7 @@ def ladder():
                       f"{Tstr:>12} {mp.nstr(lpi,4):>12} {feas:>10}")
         print()
 
-    # The two break-evens the mission asks for, stated explicitly (close-conjecture target).
+    # Break-even constants for the conditional prime-sum target.
     Mm1 = Mstars["close conjecture   f(A) < f(P)=1.6366"] - 1
     # feasibility boundary: pi(T) = 1e5  ->  T ~ 1.30e6  ->  log T ~ 14.08
     logT_feas = mp.mpf(14.08)   # log of ~1.3e6 where pi ~ 1e5

@@ -5,35 +5,28 @@ Released under the Apache 2.0 license.
 import ErdosPrimitive.Defs
 
 /-!
-# The Erdős primitive set conjecture — target statements
+# The Erdős primitive set conjecture
 
-This file states the project's goal and its immediate corollaries.
+This file contains the target theorem and its immediate corollaries. Seven statements
+remain unfinished; the index-type identity is proved. This is the only file allowed to
+contain `sorry`, as checked by `scripts/count_sorries.sh`.
 
-**Every theorem in this file is `sorry`, by design.** These are the *only* sanctioned
-`sorry`s in the project (`scripts/count_sorries.sh` enumerates them and asserts they all live
-here). Phase 0 attempts no proofs: the mathematical content is catalogued in
-`references/paper_outline.md` and the feasibility of each ingredient in `AUDIT.md`.
-
-## How the paper assembles the main theorem (source §4, lines 586–592)
+## Proof outline (source §4, lines 586–592)
 
 Lichtman's Theorem 1.2 splits on whether `2 ∈ A`:
 
-* **`2 ∈ A`.** Primitivity then forbids any other even element, so
-  `f(A) = f(2) + ∑_{p > 2} f(A_p) ≤ f(2) + ∑_{p > 2} f(p) = f(𝒫)`, using Theorem 1.3
-  (*every odd prime is Erdős strong*, i.e. `b_q < 1` for odd `q`).
-* **`2 ∉ A`.** Theorem 4.4 gives `f(A) < 1.60` (its proof yields `≤ 1.595`), and one
-  concludes from `1.595 < f(𝒫) = 1.6366…`.
+* If `2 ∈ A`, primitivity excludes all other even elements. Theorem 1.3, which says every
+  odd prime is Erdős strong, gives
+  `f(A) = f(2) + ∑_{p > 2} f(A_p) ≤ f(2) + ∑_{p > 2} f(p) = f(𝒫)`.
+* If `2 ∉ A`, Theorem 4.4 gives `f(A) < 1.60`. A certified lower bound
+  `1.60 < f(𝒫)` then finishes the argument.
 
-The second branch is why `erdosConstant_gt` below is **load-bearing** rather than decorative:
-the main theorem is simply not provable without a certified *lower* bound `f(𝒫) > 1.60`. Per
-`AUDIT.md` this is **not** reachable by naive partial summation — the tail of `f(𝒫)` decays
-only like `1/log X`, so partial sums alone would need every prime up to roughly
-`e²⁴ ≈ 2.6·10¹⁰`. A real proof needs a moderate partial sum *plus* an explicit Mertens-type
-lower bound on the tail. Treat it as a milestone in its own right.
+The second branch requires `erdosConstant_gt`. Since the prime-sum tail decays only like
+`1/log X`, direct partial sums are costly; the planned proof combines a moderate partial
+sum with an explicit Mertens-type tail bound. See `AUDIT.md` and `experiments/R2/report.md`.
 
-Note that the whole of the paper's §5 and §6 (L-primitive sets revisited, Davenport–Erdős
-chains) and Theorem 1.5 are **off the critical path** for Theorem 1.2 — see the dependency
-graph in `references/paper_outline.md`. That is a large scoping win.
+Theorem 1.2 does not depend on Theorem 1.5 or §§5–6. The full dependency outline is in
+`references/paper_outline.md`.
 -/
 
 open scoped ENNReal
@@ -42,77 +35,50 @@ namespace ErdosPrimitive
 
 /-! ## The main theorem -/
 
-/-- **The Erdős primitive set conjecture** (Lichtman, arXiv:2202.02384, Theorem 1.2).
+/-- The Erdős primitive set conjecture (Lichtman, arXiv:2202.02384, Theorem 1.2).
 
-For every primitive set `A`, the Erdős sum `∑_{a ∈ A} 1/(a log a)` is at most its value on
-the primes.
-
-This `ℝ≥0∞` formulation is strictly stronger than the naive real one: combined with
-`erdosConstant_lt_top` it also asserts `erdosSum A ≠ ⊤`, so it subsumes Erdős's 1935 theorem
-that the series is uniformly bounded over primitive sets. See the discussion on `erdosWeight`
-in `Defs.lean`. -/
+For every primitive set `A`, the Erdős sum is at most its value on the primes. Together
+with `erdosConstant_lt_top`, this also implies convergence and uniform boundedness of
+these sums. -/
 theorem erdos_primitive (A : Set ℕ) (hA : IsPrimitive A) : erdosSum A ≤ erdosConstant := by
   sorry
 
 /-! ## Side statements -/
 
-/-- The Erdős constant is finite.
-
-Required for `erdos_primitive` to have any content (were `erdosConstant = ⊤` the main
-inequality would be vacuous), and for the real-valued corollary below. -/
+/-- The Erdős constant is finite. This makes the main inequality a finite bound and
+allows passage to the real-valued corollary. -/
 theorem erdosConstant_lt_top : erdosConstant < ⊤ := by
   sorry
 
-/-- Bridge between the two index types: `erdosConstant` is a sum over the subtype
-`Nat.Primes`, whereas `erdosSum` is a sum over `↥A` for `A : Set ℕ`. The main theorem compares
-the two, so we will want to see the Erdős constant as the `erdosSum` of the set of primes —
-equivalently, that `𝒫` really is a competitor in the conjecture.
-
-RESOLVED (Phase 0 audit): this is literally `rfl`. `Nat.Primes` is *definitionally*
-`↥{p : ℕ | p.Prime}`, so the two index types are the same thing and the DESIGN QUESTION about
-redefining `erdosConstant` is moot — the forms are interchangeable. Verified by compiling
-`example : erdosConstant = erdosSum {p : ℕ | p.Prime} := rfl` against our pinned Mathlib.
-
-PROVED (Phase 1): `rfl`. `Nat.Primes` is *definitionally* `↥{p : ℕ | p.Prime}`, so the two index
-types are the same and the sums are the same term. (This was the "first free win" flagged in
-Phase 0; it removes one designated stub.) -/
+/-- The Erdős constant is the Erdős sum of the set of primes.
+`Nat.Primes` and `↥{p : ℕ | p.Prime}` are definitionally equal. -/
 theorem erdosConstant_eq_erdosSum_setOf_prime :
     erdosConstant = erdosSum {p : ℕ | p.Prime} := rfl
 
 /-! ### Numeric bounds on `erdosConstant`
 
-The paper records `f(𝒫) = ∑_p 1/(p log p) = 1.6366…` (source line 129), from a high-precision
-computation of H. Cohen. We split this into two one-sided bounds, because their status could
-hardly be more different:
+The paper records `f(𝒫) = 1.6366…` (source line 129), citing H. Cohen. The lower bound
+`1.60 < f(𝒫)` is needed for the `2 ∉ A` branch. The upper bound `f(𝒫) < 1.637` is a separate
+estimate and is not used by the main theorem. Both require control of the prime-sum tail.
 
-* `erdosConstant_gt` (**`> 1.60`**) is **load-bearing** — the `2 ∉ A` branch of the main
-  theorem consumes it — and it is the hard one. See the module docstring and `AUDIT.md`.
-* `erdosConstant_lt` (**`< 1.637`**) is *not* used by the main theorem. It pins the constant
-  and serves as a sanity check; it needs an explicit *upper* bound on the tail.
+-- DESIGN QUESTION: retain the exact rational targets `8/5` and `1637/1000`? The lower
+-- target `8/5 = 1.6` suffices for Theorem 4.4; a sharper target would require more
+-- numerical work without strengthening the main theorem. -/
 
--- DESIGN QUESTION: the bounds are stated with exact rationals (`8/5`, `1637/1000`) rather
--- than decimal literals, to keep `norm_num` on solid ground. `8/5 = 1.6` is the weakest bound
--- that still suffices for the main theorem (which needs `> 1.595`); tightening it toward
--- `1.6366…` buys nothing mathematically but costs proof effort. Confirm `8/5` is the target. -/
-
-/-- Lower bound `1.60 < f(𝒫)`. **Load-bearing**; see the module docstring. -/
+/-- Lower bound `1.60 < f(𝒫)`, used in the `2 ∉ A` branch of the main theorem. -/
 theorem erdosConstant_gt : ENNReal.ofReal (8 / 5) < erdosConstant := by
   sorry
 
-/-- Upper bound `f(𝒫) < 1.637`. Not used by the main theorem; pins the constant `1.6366…`. -/
+/-- Upper bound `f(𝒫) < 1.637`, stated separately from the main theorem. -/
 theorem erdosConstant_lt : erdosConstant < ENNReal.ofReal (1637 / 1000) := by
   sorry
 
 /-! ## Real-valued corollary
 
-The user-facing form, in `ℝ`, with the `Summable` side conditions made explicit. This is the
-shape a number theorist would recognise as "the Erdős primitive set conjecture". -/
+Convergence is stated separately so that the real sums have their usual meaning. -/
 
-/-- For a primitive set `A`, the real series `∑_{a ∈ A} 1/(a log a)` **converges**.
-
-This is Erdős's 1935 theorem. In the `ℝ≥0∞` setting it is a *consequence* of
-`erdos_primitive` together with `erdosConstant_lt_top`, rather than a prerequisite — which is
-exactly the payoff of stating the main theorem in `ℝ≥0∞`. -/
+/-- The real Erdős series of a primitive set converges (Erdős, 1935).
+This follows from `erdos_primitive` and `erdosConstant_lt_top`. -/
 theorem summable_erdosWeightReal_of_isPrimitive {A : Set ℕ} (hA : IsPrimitive A) :
     Summable fun a : A => erdosWeightReal (a : ℕ) := by
   sorry
@@ -122,7 +88,7 @@ theorem summable_erdosWeightReal_primes :
     Summable fun p : Nat.Primes => erdosWeightReal (p : ℕ) := by
   sorry
 
-/-- **The Erdős primitive set conjecture, real-valued form.**
+/-- The Erdős primitive set conjecture, real-valued form.
 
 For every primitive set `A`,  `∑_{a ∈ A} 1/(a log a) ≤ ∑_p 1/(p log p)`. -/
 theorem erdos_primitive_real (A : Set ℕ) (hA : IsPrimitive A) :

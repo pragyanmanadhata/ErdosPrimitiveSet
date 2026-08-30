@@ -1,18 +1,9 @@
 #!/usr/bin/env bash
-# Check the axiom footprint of the main theorem.
+# Check the axiom dependencies of the target and vendored theorems.
 #
-# GOAL (end state): `#print axioms ErdosPrimitive.erdos_primitive` depends on exactly
-#
-#     [propext, Classical.choice, Quot.sound]
-#
-# i.e. the three standard axioms of Lean's type theory, and NOTHING else -- in particular no
-# `sorryAx` (an unfinished proof) and no project-specific axiom.
-#
-# STATUS TODAY (Phase 0): the theorem is a `sorry`, so this script *correctly* reports
-# `sorryAx` and exits non-zero. That is the intended behaviour -- it is the tripwire that will
-# tell us the day the proof is genuinely complete. Run with `--allow-sorry` to downgrade the
-# sorryAx finding to a warning (this is what CI does for now, so the pipeline stays green while
-# still surfacing any *unexpected* axiom).
+# Finished proofs may use only propext, Classical.choice, and Quot.sound.
+# The unfinished targets also depend on sorryAx. --allow-sorry reports that
+# dependency as a warning; other unexpected axioms remain errors.
 #
 # Usage:
 #   scripts/check_axioms.sh                 # strict: sorryAx => FAIL
@@ -24,16 +15,11 @@ cd "$(dirname "$0")/.." || exit 1
 ALLOW_SORRY=0
 [ "${1:-}" = "--allow-sorry" ] && ALLOW_SORRY=1
 
-# The declarations whose axiom footprint we care about.
-#
-# The first two are our target theorems (currently `sorry`, hence sorryAx).
-#
-# The rest are the VENDORED Mertens theorems from PrimeNumberTheoremAnd. They must be
-# *completely* clean -- no sorryAx, and above all no `Lean.ofReduceBool`, which is what
-# `native_decide` introduces. This matters because PNT+'s OTHER numeric files (LogTables.lean,
-# EulerMascheroniBounds.lean) ARE native_decide-contaminated via LeanCert's `interval_decide`
-# tactic, and we deliberately did not vendor them. If a future re-vendor accidentally drags in
-# that dependency, THIS is the check that catches it. Do not remove these entries.
+# The first two declarations are unfinished targets.
+# The vendored Mertens results must remain free of sorryAx and Lean.ofReduceBool.
+# PNT+'s LogTables and EulerMascheroniBounds use native_decide through LeanCert
+# and are deliberately excluded. Keep these entries so a dependency change
+# during regeneration is detected.
 DECLS=(
   "ErdosPrimitive.erdos_primitive"
   "ErdosPrimitive.erdos_primitive_real"

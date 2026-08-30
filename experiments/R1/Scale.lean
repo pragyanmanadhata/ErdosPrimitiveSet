@@ -1,6 +1,6 @@
--- Scaling probe: cost vs series length n. Not part of the library.
--- Isolates the ONE thing that grows with target precision: the length-n Taylor sum
--- that norm_num must evaluate over ℚ, and that the kernel must then re-check.
+-- Standalone experiment measuring cost as the Taylor series length increases.
+-- Higher precision requires more terms for norm_num to evaluate over ℚ
+-- and for the kernel to check.
 import Mathlib
 set_option maxHeartbeats 4000000
 open Finset

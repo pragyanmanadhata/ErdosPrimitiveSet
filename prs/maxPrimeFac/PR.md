@@ -1,19 +1,27 @@
 # Mathlib PR — `Nat.maxPrimeFac` (largest prime factor)
 
-**Status:** authored, hardened to Mathlib conventions, and compile-verified axiom-clean
-(`[propext, Classical.choice, Quot.sound]`) against the exact import set. Ready to submit.
+The proposal adds `Nat.maxPrimeFac` and its basic properties. The block was compiled
+against its exact import set on the pinned Mathlib, with no unexpected axioms.
+Submission to the current upstream branch still needs review and CI.
 
-## Files here
-- **`PrimeFin_FULL.lean`** — master's `Mathlib/Data/Nat/PrimeFin.lean` with both edits already applied
-  (the `Nat.maxPrimeFac` block only; **zero import changes**). Drop-in replacement.
-- **`PrimeFin_block.lean`** — just the declarations to paste before `end Nat` (the only edit).
-- **`PR_body.md`** — the PR description (Mathlib-idiomatic; lists API + design questions for the reviewer).
-- **`verify.lean`** — standalone re-proof with `#print axioms` gates (single import: PrimeFin).
+## Files
+
+- `PrimeFin_FULL.lean`: the upstream snapshot with the declaration block inserted.
+  Existing declarations and imports are unchanged.
+- `PrimeFin_block.lean`: only the declarations to insert before `end Nat`.
+- `PR_body.md`: draft description, API list, design questions, and disclosure.
+- `verify.lean`: standalone verification using `Mathlib.Data.Nat.PrimeFin` and axiom checks.
+- `EXPLANATION.md`: definition and proof notes.
 
 ## Title
+
 `feat(Data/Nat/PrimeFin): add Nat.maxPrimeFac`
 
-## Submit (fork already exists at github.com/pragyanmanadhata/mathlib4)
+## Submission commands
+
+The recorded fork is `pragyanmanadhata/mathlib4`. Check the current upstream file before
+copying the prepared snapshot so that later upstream changes are not overwritten.
+
 ```bash
 gh repo clone pragyanmanadhata/mathlib4 && cd mathlib4
 git switch -c Nat_maxPrimeFac
@@ -24,7 +32,8 @@ gh pr create -R leanprover-community/mathlib4 --base master --head pragyanmanadh
   --title "feat(Data/Nat/PrimeFin): add Nat.maxPrimeFac" \
   --body-file /Users/sgarg/ErdosPrimitive/prs/maxPrimeFac/PR_body.md
 ```
-No local `lake` build needed — CI compiles it. AFTER opening: (1) post the comment `LLM-generated`
-on the PR (required label; the AI-use paragraph is already in PR_body.md); (2) introduce yourself +
-link the PR on Zulip `#new members` (ideally discuss in `#mathlib4` BEFORE opening); a maintainer
-merges via `bors`.
+The recorded workflow relies on upstream CI for the final build and lint checks.
+The submission notes require the `LLM-generated` label; the disclosure is already in
+`PR_body.md`. Discuss the proposal on Zulip `#mathlib4` before submission and introduce
+yourself in `#new members` as requested by the contribution guide. Check the current
+upstream policy before posting. A maintainer handles the merge through `bors`.

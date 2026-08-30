@@ -1,58 +1,34 @@
 #!/usr/bin/env python3
-"""
-R1 — the go/no-go probe for the verified-numerics strategy.
+"""R1: initial numerical feasibility experiment.
 
-QUESTION
---------
-The paper (Lichtman, arXiv:2202.02384, Lemma 2.4) licenses its key constant
-    M := M_{2e9} = 1 + 1/(2 log(2e9)^2) = 1.00109...
-by a finite check: mu_p < 1 for the first 1e8 odd primes (p up to ~2e9).
-AUDIT.md called that check impossible kernel-side and made it risk R1.
+The paper uses a finite check through about 2e9 to obtain
+    M := M_{2e9} = 1 + 1/(2 log(2e9)^2).
+This script varies the cutoff T under a Rosser-Schoenfeld model and a model
+based on the vendored Mertens estimate. The companion Lean experiment measures
+the cost of individual logarithm bounds.
 
-This script asks the *right* question instead:
-    what verification cutoff T do we actually need, with the constants
-    ACTUALLY IN OUR TREE (ErdosPrimitive/Vendor/PNT/Mertens.lean)?
-and, as a control, reproduces the paper's own cutoff from ITS constants.
+R2 supersedes parts of this model: the product convention, interpretation of
+the E3 constant, and final endpoint. See experiments/R2/report.md before using
+these results as proof requirements. The calculations here are retained as the
+original experiment.
 
-Feasibility of the numeric strategy = pi(T) * (cost of one kernel-clean log bound).
-Part B of the experiment measures the second factor. This file computes the first.
+Small prime products use exact fractions. Transcendental calculations use
+outward-rounded mpmath.iv intervals; an inequality is accepted only when the
+whole interval satisfies it. These numerical checks are not Lean proofs.
+The A4 sweep varies the interval width for e^gamma.
 
-RIGOUR POLICY
--------------
-* Products over primes: exact, `fractions.Fraction`.
-* Everything transcendental: `mpmath.iv` interval arithmetic with outward rounding.
-  Every reported quantity is an INTERVAL. We only ever claim an inequality when it
-  holds for the whole interval. This is "unverified but interval-honest": it is not a
-  Lean proof, but it cannot silently lie to us about a margin.
-* e^gamma is carried as an INTERVAL of configurable width (that is the A4 sweep axis).
+The vendored definition is
+    E3 x = sum_{p<=x} log(1 - 1/p) + log(log x) + gamma,
+so exp(E3 x) is the non-strict product nu_x. The paper uses strict mu_x;
+at a prime q, mu_q = nu_q * q/(q-1). R1 originally omitted this correction.
 
-KEY IDENTITY (this is what makes the whole thing collapse)
-----------------------------------------------------------
-Vendored `Mertens.E₃` is DEFINED (Mertens.lean:1890) as
-    E₃ x = sum_{p<=x} log(1 - 1/p) + log(log x) + gamma
-hence, exactly,
-    prod_{p<=x} (1 - 1/p) = e^{-gamma}/log x * exp(E₃ x)
-    ==>   mu_x := e^gamma * log x * prod_{p<x}(1 - 1/p)  =  exp(E₃ x).
-So the paper's mu_x IS the exponentiated Mertens-3rd error. Bounding mu_x and bounding
-E₃ are THE SAME PROBLEM. That is why the choice of Mertens-3rd error bound, and nothing
-else, decides this experiment.
+The two models are:
+  Paper: |mu_x - 1| <= 1/(2 log(x)^2), upper for x>1 and lower for x>285.
+  Vendored: |E2p x| <= (log 4 + 6 + E1)/log x,
+            E1 <= (5 log 2 + 3)/4, giving a coefficient about 9.0027.
+The E3.abs_le theorem is stated existentially; R2 extracts its larger witness.
 
-THE TWO ERROR MODELS
---------------------
-  PAPER    (Rosser-Schoenfeld 1962, Thm 7 -- what the paper cites, what we DON'T have):
-               |mu_x - 1| <= 1/(2 (log x)^2)      upper for x>1, lower for x>285
-           i.e. an O(1/log^2 x) bound with constant 1/2.
-
-  VENDORED (what is actually in our tree, Mertens.lean:1730 + 602):
-               |E₂p x| <= (log 4 + 6 + E₁)/log x,   E₁ <= (5 log 2 + 3)/4
-           and E₃ = -E₂p - R with |R(x)| <= 1/x  (R = sum_{p>x}[log(1-1/p)+1/p]),
-           giving |log mu_x| <= (log 4 + 6 + E₁)/log x + 1/x
-           i.e. an O(1/log x) bound with constant ~9.0027.
-           `E₃.abs_le` itself is `EXISTS C` -- INEFFECTIVE, unusable for numerics.
-
-Note the models differ in ORDER (1/log^2 vs 1/log), not merely in constant.
-
-Usage:  ./.venv/bin/python experiments/R1/r1.py
+Usage: ./.venv/bin/python experiments/R1/r1.py
 """
 
 from fractions import Fraction
@@ -62,9 +38,7 @@ import mpmath
 iv.dps = 60
 mp.dps = 80
 
-# --------------------------------------------------------------------------------------
 # primes
-# --------------------------------------------------------------------------------------
 
 def sieve(n):
     b = bytearray([1]) * (n + 1)
@@ -88,9 +62,7 @@ def pi_of(x):
     return bisect.bisect_right(PRIMES, int(x))
 
 
-# --------------------------------------------------------------------------------------
 # interval helpers
-# --------------------------------------------------------------------------------------
 
 def I(x):
     """Fraction/int -> tight interval."""
@@ -109,7 +81,7 @@ def widen_rel(z, rel):
 
 
 def egamma_interval(width):
-    """e^gamma as an interval of the given ABSOLUTE width (the A4 sweep axis).
+    """e^gamma as an interval of the given absolute width (the A4 sweep axis).
 
     width = None -> essentially exact (mpmath at 80 dps).
     """
@@ -120,16 +92,12 @@ def egamma_interval(width):
     return iv.mpf([c - h, c + h])
 
 
-# --------------------------------------------------------------------------------------
 # exact prime products
-# --------------------------------------------------------------------------------------
 # PROD_LT[q] = prod_{p<q}(1-1/p), PROD_LE[q] = prod_{p<=q}(1-1/p), EXACT Fractions.
 #
-# NOTE (a bug I made and had to fix): these must NOT be built for every sieved prime. The
-# numerator of prod_{p<=2e6}(1-1/p) is a product of ~148k primes -- a ~10^6-digit integer -- and
-# exact-rational arithmetic on it never finishes. The paper only ever needs these products for
-# primes up to ~300 (the mu_q table, C1, C2), so we cap the exact table and use intervals
-# everywhere else. Cheap either way; the cap is the point.
+# Limit exact products to the small-prime tables. Extending them to the full
+# sieve creates very large rational numerators and makes arithmetic impractical.
+# The paper's tables need primes only through about 300; larger ranges use intervals.
 PROD_CAP = 2000
 PROD_LT = {}
 PROD_LE = {}
@@ -162,12 +130,10 @@ def f_of(p, logrel=0.0):
     return iv.mpf(1) / (I(p) * lg)
 
 
-# --------------------------------------------------------------------------------------
 # the two error models for mu_x
-# --------------------------------------------------------------------------------------
 
 def M_upper_paper(T, logrel=0.0):
-    """Upper bound on M_x = sup_{y>=x} mu_y, for every x > 2, GIVEN that mu_p < 1 has been
+    """Upper bound on M_x = sup_{y>=x} mu_y, for every x > 2, assuming that mu_p < 1 has been
     verified for all odd primes p <= T.
 
     For y in (2, T]: mu_y < 1 (verified).
@@ -190,7 +156,7 @@ def C_VENDORED(eg=None):
 
 
 def M_upper_vendored(T, logrel=0.0):
-    """Same, but with ONLY the vendored bound available for y > T.
+    """The same calculation with only the vendored bound available for y > T.
 
     |log mu_y| = |E₃ y| <= C/log y + 1/y   with C = log4 + 6 + E₁ <= 9.0027
     so  mu_y <= exp(C/log T + 1/T)  for y > T.
@@ -200,9 +166,7 @@ def M_upper_vendored(T, logrel=0.0):
     return iv.exp(C / lg + iv.mpf(1) / I(T))
 
 
-# --------------------------------------------------------------------------------------
-# m_q : lower bounds on inf_{p >= q} mu_p     (needs ONLY primes <= 300 -- cheap either way)
-# --------------------------------------------------------------------------------------
+# m_q: lower bounds on inf_{p >= q} mu_p, using primes through 300.
 
 def m_lower_table(eg, logrel=0.0, tail_from=300):
     """m_q = inf_{primes p >= q} mu_p, for q <= tail_from.
@@ -225,12 +189,10 @@ def m_lower_table(eg, logrel=0.0, tail_from=300):
     return m, rslow
 
 
-# --------------------------------------------------------------------------------------
 # the final bound  B(T) = 2 (C1 + C2)
-# --------------------------------------------------------------------------------------
 
 def final_bound(T, eg, M_upper, logrel=0.0):
-    """Reproduce the paper's Theorem 4.4 chain, with M := M_upper(T).
+    """Evaluate R1's model of Theorem 4.4, with M := M_upper(T).
 
     b_q  = (pi/4) (M_q / m_q^2) mu_q                                      (Cor 4.3)
     q*   = largest prime q with b_q > log q / log(2q)                     (eq 4.3)
@@ -281,9 +243,7 @@ def final_bound(T, eg, M_upper, logrel=0.0):
     return dict(T=T, M=M, qstar=qstar, S1=S1, S2=S2, C1=C1, C2=C2, B=B, mtail=mtail)
 
 
-# --------------------------------------------------------------------------------------
 # V1 : verify mu_p < 1 for odd primes p <= T
-# --------------------------------------------------------------------------------------
 
 def verify_mu_lt_1(T, eg, logrel=0.0):
     """Returns (ok, worst_p, worst_mu_upper)."""
@@ -299,9 +259,7 @@ def verify_mu_lt_1(T, eg, logrel=0.0):
     return (worst < 1), worst_p, worst
 
 
-# --------------------------------------------------------------------------------------
 # V7 : certified lower bound on f(P) = sum_p 1/(p log p)
-# --------------------------------------------------------------------------------------
 
 def fP_lower(X, order, C, logrel=0.0):
     """f(P) >= sum_{p<=X} 1/(p log p) + tail_lb(X).
@@ -344,17 +302,14 @@ def min_X_for(target, order, C, logrel=0.0, Xs=None):
     return None, None
 
 
-# ======================================================================================
-# DRIVERS
-# ======================================================================================
+# Experiment runs
 
 def show(z, n=6):
     return f"[{mpmath.nstr(mpmath.mpf(z.a), n)}, {mpmath.nstr(mpmath.mpf(z.b), n)}]"
 
 
 def sanity_reproduce_paper():
-    """Do we reproduce the paper's OWN numbers from its OWN constants? If not, the model is
-    wrong and nothing downstream means anything."""
+    """Compare the model with the paper's constants before estimating cutoffs."""
     print("=" * 88)
     print("SANITY -- reproduce the paper's constants (Lemma 2.4 / Cor 4.3 / Thm 4.4)")
     print("=" * 88)

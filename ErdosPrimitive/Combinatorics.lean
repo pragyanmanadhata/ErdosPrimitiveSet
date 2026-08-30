@@ -5,15 +5,14 @@ Released under the Apache 2.0 license.
 import Mathlib
 
 /-!
-# Lemma 4.1 — an Abel-summation / "mass" rearrangement inequality
+# Lemma 4.1: Abel summation and mass rearrangement
 
 Lichtman's Lemma 4.1 (`EPSC15.tex`, §4, lines 492–507): for `c_0 ≥ c_1 ≥ ⋯ ≥ c_k ≥ 0` and
 `0 = D_0 ≤ D_1 ≤ ⋯ ≤ D_k`, if `d_1,…,d_k ≥ 0` satisfy `∑_{j≤i} d_j ≤ D_i` for all `i ≤ k`, then
 
   `∑_{i≤k} c_i d_i ≤ ∑_{i≤k} c_i (D_i − D_{i−1})`.
 
-This is pure algebra — no number theory — and is unblocked by the numerics (risk R3). It feeds
-Proposition 4.2 (the `π/4` step), so it is stated in a reusable form.
+Proposition 4.2 applies this algebraic inequality to partial densities.
 
 We phrase it in terms of the partial sums directly: writing `s i = ∑_{j<i} d_j` (so `d_i` is the
 increment `s(i+1) − s i`) and `D 0 = s 0 = 0`, the hypothesis `∑_{j≤i} d_j ≤ D_i` becomes
@@ -30,7 +29,7 @@ open Finset
 
 namespace ErdosPrimitive
 
-/-- **Abel summation identity** (the engine of Lemma 4.1). For `e` with `e 0 = 0`,
+/-- Abel summation identity for Lemma 4.1. For `e` with `e 0 = 0`,
 `∑_{i<n} c_i (e(i+1) − e i) = c n · e n − ∑_{i<n} (c(i+1) − c i) · e(i+1)`. Proved by induction;
 uses only `Finset.sum_range_succ` and `ring`. -/
 theorem abel_id (c e : ℕ → ℝ) (he0 : e 0 = 0) :
@@ -41,7 +40,7 @@ theorem abel_id (c e : ℕ → ℝ) (he0 : e 0 = 0) :
   | zero => simp [he0]
   | succ k ih => rw [sum_range_succ, ih, sum_range_succ]; ring
 
-/-- **Lemma 4.1 (mass rearrangement).** With `c` antitone and nonnegative, `s 0 = D 0 = 0`, and
+/-- Lemma 4.1 (mass rearrangement). With `c` antitone and nonnegative, `s 0 = D 0 = 0`, and
 `s i ≤ D i` for every `i`, the `c`-weighted increments of `s` are dominated by those of `D`:
 
 `∑_{i<n} c_i (s(i+1) − s i) ≤ ∑_{i<n} c_i (D(i+1) − D i)`.
@@ -62,7 +61,7 @@ theorem mass_lemma (c s D : ℕ → ℝ) (n : ℕ)
     rw [← Finset.sum_sub_distrib]
     refine Finset.sum_congr rfl (fun i _ => ?_)
     simp only [he_def]; ring
-  -- That gap is nonnegative, by Abel + the sign hypotheses.
+  -- Abel summation and the sign hypotheses make the gap nonnegative.
   have hnn : 0 ≤ ∑ i ∈ range n, c i * (e (i + 1) - e i) := by
     rw [abel_id c e he0 n]
     have h1 : 0 ≤ c n * e n := mul_nonneg (hc_pos n) (he_pos n)

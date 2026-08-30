@@ -1,12 +1,10 @@
--- ── PASTE-READY BLOCK for Mathlib/Data/Nat/PrimeFin.lean ────────────────────────
--- ONE edit to the file: insert the declarations below INSIDE its existing scope
--- (`namespace Nat`, `open Finset`, `variable {a b k m n p : ℕ}`), before `end Nat`.
--- NO import changes: the entire Finset.sup API used here (sup_empty, le_sup, sup_le,
--- sup_singleton, sup_mono, exists_mem_eq_sup) and Nat.bot_eq_zero are already in the
--- file's import closure.
--- Verified: compiles green + axiom-clean [propext, Classical.choice, Quot.sound] with
--- `import Mathlib.Data.Nat.PrimeFin` alone. Every added line ≤ 100 chars.
--- ────────────────────────────────────────────────────────
+-- Insert this block before `end Nat` in Mathlib/Data/Nat/PrimeFin.lean,
+-- within its existing namespace, open Finset, and variable declarations.
+-- No import changes are needed: the Finset.sup API (sup_empty, le_sup,
+-- sup_le, sup_singleton, sup_mono, exists_mem_eq_sup) and Nat.bot_eq_zero
+-- are already available. Verified with import Mathlib.Data.Nat.PrimeFin;
+-- the axiom footprint uses only propext, Classical.choice, and Quot.sound.
+-- Added lines are at most 100 characters.
 
 /-- The largest prime factor of `n`, or `0` when `n` has no prime factors, i.e. when `n ≤ 1`.
 This is the largest-prime-factor counterpart of `Nat.minFac`, defined as the supremum of

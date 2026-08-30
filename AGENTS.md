@@ -1,160 +1,181 @@
-# AGENTS.md — project conventions for `ErdosPrimitive`
+# Project conventions
 
-Read this **before touching anything**. It records decisions that are expensive to rediscover.
+Read these conventions before changing the project. They record the proof requirements,
+dependency choices, and checks used across development sessions.
 
-## What this project is
+## Project
 
-A Lean 4 formalization of
+This is a Lean 4 formalization of J. D. Lichtman's *A proof of the Erdős primitive set
+conjecture*, arXiv:2202.02384. The target is `ErdosPrimitive.erdos_primitive` in
+`ErdosPrimitive/Main.lean`:
 
-> J. D. Lichtman, *A proof of the Erdős primitive set conjecture*, arXiv:2202.02384.
-
-**Target:** `ErdosPrimitive.erdos_primitive` in `ErdosPrimitive/Main.lean`:
-`IsPrimitive A → erdosSum A ≤ erdosConstant`.
-
-This is a **long-running, multi-session** effort. Phase 0 (scaffold + target statement +
-dependency audit) is done. See `STATUS.md` for where we are and what is next; `AUDIT.md` for
-what Mathlib does and does not give us; `references/paper_outline.md` for the paper's structure.
-
-## Hard constraints (do not violate; ask first)
-
-1. **No `sorry` outside designated stubs.** Today the only file permitted to contain `sorry` is
-   `ErdosPrimitive/Main.lean`. `scripts/count_sorries.sh` enforces this and CI runs it.
-   When you *add* a stub file, add it to `ALLOWED_SORRY_FILES` in that script — deliberately,
-   not reflexively.
-2. **No new axioms.** The finished theorem must depend on exactly
-   `[propext, Classical.choice, Quot.sound]`. `scripts/check_axioms.sh` is the tripwire.
-   Never write `axiom foo : ...` to paper over a gap; write a `sorry` in a designated stub
-   instead — a `sorry` is *visible* to the axiom check, an `axiom` is a silent lie.
-3. **No `native_decide`.** It moves trust into the compiler and an unverified evaluator, and it
-   would silently add `Lean.ofReduceBool` to the axiom footprint. Plain `decide` (kernel
-   reduction) and `norm_num` are fine. This constraint materially shapes the numerics strategy —
-   see `AUDIT.md`.
-4. **No dependency beyond Mathlib without asking.** `lakefile.toml` requires Mathlib and
-   nothing else. PrimeNumberTheoremAnd is *audited* (it is Apache-2.0) but **not** depended on.
-   Adding it, or `girving/interval`, or anything else, is a decision for the maintainer.
-5. **Never work from memory about Mathlib.** Mathlib renames things constantly and model
-   training data is stale. Every declaration name you rely on must be confirmed by grepping the
-   pinned source, or by getting it to compile. This rule exists because it was violated during
-   Phase 0 and produced plausible-but-wrong names (see "Provenance" below).
-
-## Toolchain / Mathlib pin
-
-| | |
-|---|---|
-| Lean | `leanprover/lean4:v4.32.0` (`lean-toolchain`) |
-| Mathlib | **release tag `v4.32.0`**, commit `81a5d257c8e410db227a6665ed08f64fea08e997` |
-| Pinned in | `lakefile.toml` (`rev = "v4.32.0"`) + `lake-manifest.json` (exact revs) |
-
-We pin to a **stable Mathlib release tag**, not `main`, because:
-* `lake exe cache get` reliably has prebuilt oleans for a release tag;
-* CI and every future session get a bit-identical dependency set;
-* we are not chasing a moving API for a multi-month proof.
-
-Mathlib `v4.32.0`'s own `lean-toolchain` is `leanprover/lean4:v4.32.0`, so the two agree exactly.
-
-**To bump Mathlib** (do this deliberately, not casually): change `rev` in `lakefile.toml` *and*
-`lean-toolchain` to the matching release, then `lake update && lake exe cache get && lake build`.
-Expect breakage; budget for it. `lake-manifest.json` **is committed** — that is what makes the
-build reproducible.
-
-## Build
-
-```bash
-lake exe cache get     # fetch Mathlib oleans (~7 GB unpacked; do this first, always)
-lake build             # must be GREEN: zero errors (sorry warnings are expected & allowed)
+```lean
+IsPrimitive A → erdosSum A ≤ erdosConstant
 ```
 
-`lake build` takes **several minutes** even when cached, because `ErdosPrimitive/Defs.lean` does
-`import Mathlib` (the whole library). That is a deliberate Phase-0 choice — we did not yet know
-which modules we need. **Phase 1 should narrow the imports** once `AUDIT.md` has settled the
-dependency list; that will cut build times a lot.
+The scaffold and dependency audit are complete, and supporting proofs are in progress.
+Read `STATUS.md` for the current state, `AUDIT.md` for dependency findings, and
+`references/paper_outline.md` for the proof's structure.
 
-⚠️ **Disk.** The `.lake` directory is ~7 GB. The dev machine was at 99% full during Phase 0.
-Check `df -h` before a `cache get`.
+## Requirements
+
+Do not change these requirements without asking the maintainer.
+
+1. **Keep `sorry` in designated stubs.** Only `ErdosPrimitive/Main.lean` may contain `sorry`.
+   CI enforces this with `scripts/count_sorries.sh`. Any new stub file must be deliberately
+   added to `ALLOWED_SORRY_FILES`; do not expand the list as a routine workaround.
+2. **Do not add axioms.** The finished theorem must depend on exactly
+   `[propext, Classical.choice, Quot.sound]`. Leave an unfinished proof as `sorry` in a
+   designated stub rather than introducing an axiom. `scripts/check_axioms.sh` checks this.
+3. **Do not use `native_decide`.** It adds `Lean.ofReduceBool` to the axiom dependencies.
+   Kernel reduction with `decide` and proofs using `norm_num` are allowed. See `AUDIT.md`
+   for the consequences for numerical verification.
+4. **Keep Mathlib as the only Lake dependency.** Adding any other package, including
+   PrimeNumberTheoremAnd, `girving/interval`, or LeanCert, needs maintainer approval.
+   The approved Apache-2.0 copy of Mertens' theorems is in `ErdosPrimitive/Vendor/PNT/`.
+   Those Lean files are generated by `scripts/vendor_pnt.py`: do not edit them directly.
+   Fix the upstream source and regenerate. Additional vendoring needs approval, retained
+   licenses and attribution, and an axiom check before use.
+5. **Check dependencies, not just source text.** A file without `sorry` or `native_decide`
+   may still depend on them through imports. The Phase-0 audit initially missed this in
+   PNT's `EulerMascheroniBounds.lean`: `LogTables` imports LeanCert's `IntervalAuto`, whose
+   `interval_decide` uses `native_decide`. Those bounds were excluded. Before relying on
+   an external result, compile a `#print axioms` probe. The existing vendored results are
+   covered by `scripts/check_axioms.sh --allow-sorry`.
+6. **Verify Mathlib names against the pin.** Search the checked-out source or compile a
+   probe before using a declaration. Recalled names and results from other revisions are
+   not sufficient; this caused incorrect names in Phase 0.
+
+## Toolchain
+
+| Component | Pin |
+|---|---|
+| Lean | `leanprover/lean4:v4.32.0` in `lean-toolchain` |
+| Mathlib | Release tag `v4.32.0`, commit `81a5d257c8e410db227a6665ed08f64fea08e997` |
+| Dependency revisions | `lakefile.toml` and the committed `lake-manifest.json` |
+
+The release tag provides matching cached oleans and a reproducible dependency set.
+Mathlib's own toolchain file specifies the same Lean version.
+
+To change the pin, update both `lakefile.toml` and `lean-toolchain` to matching releases,
+then run `lake update`, `lake exe cache get`, and `lake build`. Allow time to resolve API
+changes. Keep `lake-manifest.json` committed.
+
+## Build and checks
+
+```bash
+df -h .
+lake exe cache get
+lake build
+./scripts/count_sorries.sh
+./scripts/check_axioms.sh --allow-sorry
+```
+
+Fetch the cache before building. It takes about 7 GB unpacked; disk space was tight during
+Phase 0, so check before downloading. Builds must finish with zero errors; warnings for
+designated stubs are expected.
+
+Several modules still import all of Mathlib. Narrowing those imports is a later task once
+the required dependencies are settled. Cached builds have taken several minutes, and up to
+about 50 minutes under memory pressure.
 
 ## Layout
 
-```
-ErdosPrimitive/Defs.lean    definitions ONLY (no proofs, no sorries)
-ErdosPrimitive/Main.lean    target statement + side statements -- ALL sorry (the designated stubs)
-ErdosPrimitive.lean         root module, imports the above
-AUDIT.md                    Mathlib/PNT+ dependency audit: EXISTS / PARTIAL / MISSING
-STATUS.md                   where we are, risks, next milestone
-references/                 the arXiv LaTeX source + the paper outline
-blueprint/                  leanblueprint (LaTeX -> PDF/web), tracks proof progress
-scripts/count_sorries.sh    enforces constraint (1)
-scripts/check_axioms.sh     enforces constraints (2) and (3)
-```
+| Path | Purpose |
+|---|---|
+| `ErdosPrimitive/Defs.lean` | Definitions only; no proofs or `sorry` |
+| `ErdosPrimitive/Basic.lean` | Weight and sum properties; least-prime-factor partition |
+| `ErdosPrimitive/PrimeFactor.lean` | Largest prime factor and `astar` |
+| `ErdosPrimitive/LMultiples.lean` | L-multiples, trichotomy, and L-primitivity |
+| `ErdosPrimitive/Combinatorics.lean` | Abel summation and Lemma 4.1 |
+| `ErdosPrimitive/Integral.lean` | The `π/4` integral |
+| `ErdosPrimitive/Main.lean` | Target, side statements, and designated stubs |
+| `ErdosPrimitive.lean` | Root imports |
+| `ErdosPrimitive/Vendor/PNT/` | Generated Mertens sources; see its README |
+| `AUDIT.md`, `STATUS.md` | Dependency audit and progress notes |
+| `references/` | Original arXiv source and proof outline |
+| `blueprint/` | Informal proof and Lean declaration links |
+| `scripts/` | Stub checks, axiom checks, and vendoring |
+
+The root module does not import the vendored Mertens files. The lakefile's `globs` includes
+them in the build, and CI checks their axioms separately.
 
 ## Mathematical conventions
 
-Paper ↔ Lean:
-
-| paper | Lean | note |
+| Paper | Lean | Notes |
 |---|---|---|
-| `f(a) = 1/(a log a)` | `erdosWeight a : ℝ≥0∞` | `= 0` at `a = 0, 1` (junk values; see `Defs.lean`) |
-| `f(A)` | `erdosSum A : ℝ≥0∞` | `∑' a : A, erdosWeight a` |
-| `f(𝒫) = 1.6366…` | `erdosConstant : ℝ≥0∞` | `∑' p : Nat.Primes, erdosWeight p` |
-| `A` primitive | `IsPrimitive A` | `(∀ a ∈ A, 2 ≤ a) ∧ antichain under `∣`` |
-| `P(a)` | *(not yet defined)* | largest prime factor — **Mathlib has no such function**; see `AUDIT.md` |
-| `p(a)` | `Nat.minFac a` | smallest prime factor |
-| `μ_x = e^γ log x ∏_{p<x}(1−1/p)` | *(not yet defined)* | the heart of the numerics |
-| `L_a` | *(not yet defined)* | L-multiples; eq. (1.5) |
+| `f(a) = 1/(a log a)` | `erdosWeight a : ℝ≥0∞` | Zero at `a = 0, 1` |
+| `f(A)` | `erdosSum A` | `∑' a : A, erdosWeight a` |
+| `f(𝒫)` | `erdosConstant` | `∑' p : Nat.Primes, erdosWeight p` |
+| Primitive `A` | `IsPrimitive A` | Members at least 2; distinct members do not divide one another |
+| `P(a)` | `maxPrimeFac a` | Largest prime factor, defined locally |
+| `p(a)` | `Nat.minFac a` | Least prime factor |
+| `a*` | `astar a` | `a / maxPrimeFac a` |
+| `L_a` | `LMul a` | L-multiples, equation (1.5) |
+| `μ_x` | Not yet defined | `e^γ log x ∏_{p<x}(1−1/p)` |
 
-**Everything is `ℝ≥0∞`-valued, not `ℝ`.** The reasoning is written out at length in the
-`erdosWeight` docstring in `Defs.lean` — read it before proposing a change. The short version:
-in `ℝ`, `tsum` of a divergent family is junk `0`, which would make the main theorem *vacuously
-true*. In `ℝ≥0∞` divergence is `⊤` and the statement genuinely implies convergence.
+Erdős weights and sums use `ℝ≥0∞`. In `ℝ`, a nonsummable `tsum` is zero, so the real
+inequality alone would not imply convergence. In `ℝ≥0∞`, divergence gives `⊤`; the main
+inequality and finiteness of `erdosConstant` will rule it out. Read the `erdosWeight`
+docstring before proposing a change to this convention.
 
-## `-- DESIGN QUESTION:` markers
-
-Open choices that the *maintainer* must settle are marked with a `-- DESIGN QUESTION:` comment
-in the source. **Do not silently resolve them.** Grep for them:
+Open choices are marked `-- DESIGN QUESTION:` in the source:
 
 ```bash
-grep -rn 'DESIGN QUESTION' ErdosPrimitive/
+rg -n 'DESIGN QUESTION' ErdosPrimitive/
 ```
 
-If you resolve one, delete the marker and record the decision in this file.
+Do not resolve them without the maintainer. When a choice is settled, remove its marker
+and record the decision here. The prime-index identity was already settled in Phase 0 and
+proved in Phase 1: `Nat.Primes` is definitionally the subtype of primes, so the bridge in
+`Main.lean` is `rfl`. The remaining definition-style marker is unchanged.
 
-## Working style for future sessions
+## Source verification and proof work
 
-* **Grep, don't recall.** `rg -n --type lean 'theorem foo' .lake/packages/mathlib/Mathlib`.
-  Or use loogle — but loogle indexes Mathlib *master*, so confirm anything it suggests against
-  our pinned tree before relying on it.
-* **The compiler is the arbiter.** A name is real when `lake build` accepts it.
-* ⚠️ **Grep proves existence; it CANNOT prove absence.** This bit us in Phase 0. A large family of
-  Mathlib lemmas is *generated* by `@[to_additive]` from a multiplicative original, so the additive
-  name **never appears literally in the source**. `rg "theorem tsum_subtype"` returns nothing, yet
-  `tsum_subtype` exists and elaborates fine (it is generated from `tprod_subtype`). The Phase-0 audit
-  recorded it as MISSING on the strength of a grep and was wrong.
-  **Before you write MISSING anywhere, try to elaborate the name in a probe file:**
-  ```bash
-  echo 'import Mathlib
-  #check @tsum_subtype' > /tmp/probe.lean && lake env lean /tmp/probe.lean
-  ```
-  The same applies to `@[simps]`, `@[elab_as_elim]`, and other name-generating attributes.
-* **Keep the build green.** Zero errors at all times; sorries are the unit of unfinished work.
-* **Update `STATUS.md`** at the end of a session. It is the handoff.
-* **Do not attempt the main theorem directly.** It decomposes into the ladder in
-  `references/paper_outline.md` (Lemma 2.1 → Cor 2.2 → Lem 2.3/2.4/2.5 → Lem 3.1 → Prop 3.3 →
-  Lem 4.1 → Prop 4.2 → Cor 4.3 → Thm 4.4 → Thm 1.2). Work bottom-up.
+Search the pinned tree, for example:
 
-## Provenance warning (learned the hard way, Phase 0)
+```bash
+rg -n --type lean 'theorem foo' .lake/packages/mathlib/Mathlib
+```
 
-During Phase 0 a set of parallel research subagents — dispatched to *read* Mathlib — also
-**wrote project files** (`Defs.lean`, `Main.lean`) that nobody asked them to write. The content
-was plausible but unverified. If you dispatch subagents:
+Loogle results may refer to Mathlib master, so confirm them locally. A failed text search
+is not evidence that a declaration is absent: `@[to_additive]` and other attributes can
+generate names. Phase 0 incorrectly listed `tsum_subtype` as missing because its additive
+name does not occur literally in the source. It is generated from `tprod_subtype` and
+compiles. Before recording a result as MISSING, try a probe:
 
-* give them **read-only** work, or explicitly forbid writes to the repo;
-* treat any file you did not author as **unverified** until it compiles and you have read it;
-* never let a subagent's recollection of a Mathlib lemma name into the source tree without a
-  grep or a successful build behind it.
+```bash
+cat > /tmp/probe.lean <<'LEAN'
+import Mathlib
+#check @tsum_subtype
+LEAN
+lake env lean /tmp/probe.lean
+```
+
+The same caution applies to `@[simps]`, `@[elab_as_elim]`, and other generated declarations.
+The compiler is the final check.
+
+Keep the build passing and update `STATUS.md` at the end of each session. Work through the
+paper's dependencies rather than attempting the main theorem directly:
+Lemma 2.1 → Corollary 2.2 → Lemmas 2.3–2.5 → Lemma 3.1 → Proposition 3.3 → Lemma 4.1 →
+Proposition 4.2 → Corollary 4.3 → Theorem 4.4 → Theorem 1.2.
+
+## Delegated reviews
+
+During Phase 0, research subagents assigned to read Mathlib also wrote `Defs.lean` and
+`Main.lean` without authorization. The resulting files needed review and compilation.
+
+Give subagents read-only assignments or explicitly forbid repository writes. Treat code
+written by someone else as unverified until you have read it and it compiles. Confirm any
+suggested Mathlib declaration against the pin before adding it to the source.
 
 ## Blueprint
 
-`blueprint/` uses [leanblueprint](https://github.com/PatrickMassot/leanblueprint) to keep a LaTeX
-statement of the proof in sync with the Lean code (`\lean{}` / `\leanok` annotations produce the
-dependency graph). `leanblueprint pdf` needs a LaTeX toolchain; **there is none on the Phase-0 dev
-machine** (and installing MacTeX was not viable at 99% disk). CI installs TeX Live and builds the
-PDF — see `.github/workflows/ci.yml`. Locally, use CI or install `texlive`/`latexmk` yourself.
+The blueprint uses [leanblueprint](https://github.com/PatrickMassot/leanblueprint).
+`\lean{}` links informal statements to declarations; `\leanok` records completed items.
+Only mark a theorem complete after its Lean proof is checked.
+
+PDF builds need a TeX toolchain; web builds also use TeX to resolve inputs. No TeX was
+available on the Phase-0 machine, and disk space prevented installation. CI installs TeX
+Live and builds the PDF and web output; see `.github/workflows/ci.yml` and `STATUS.md` for
+verification history.

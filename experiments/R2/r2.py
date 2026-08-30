@@ -1,17 +1,14 @@
 #!/usr/bin/env python3
-"""R2: interval audit of the effective Mertens-third constant.
+"""R2: numerical audit of effective Mertens bounds.
 
-This is deliberately an analysis program, not Lean proof engineering.  Exact
-prime products are Fractions; every transcendental calculation used in a
-claim is performed with ``mpmath.iv``.  The program checks:
+Prime products use exact fractions; transcendental calculations use
+outward-rounded mpmath.iv intervals. These checks are not Lean proofs.
 
-* the unchanged TeX proof's admissible constant at a finite/analytic handoff;
-* the fixed q=23 split and lower-tail side conditions;
-* the literal and exposed constants in the vendored Mertens proof;
-* routes (a)--(c), including the finite E1 refinement and threshold costs.
+The program checks the paper's admissible constant at the finite cutoff,
+the q=23 split and lower-tail conditions, the constants in the vendored proof,
+and routes (a)-(c), including the finite E1 refinement and cutoff costs.
 
-Run from the repository root with:
-
+Run from the repository root:
     ./.venv/bin/python experiments/R2/r2.py
 """
 
@@ -222,7 +219,7 @@ def missing_leaf_constants(T, green_C):
     lower_log_at_X = -L * iv.log(1 - green_C / L)
     # log(mu) = -E2p + nonnegative correction tail.
     e2_lower_side = upper_log - tail
-    # -L*log(1-G/L) decreases to G as L -> infinity, so the UNIFORM
+    # -L*log(1-G/L) decreases to G as L -> infinity, so the uniform
     # lower-product allowance is G, not its (larger) value at X.
     e2_upper_side = green_C
     return {
@@ -407,7 +404,7 @@ def main():
     print(f"safe symmetric E2p coefficient  = {show(missing['e2_symmetric'], 22)}")
     print(f"vendored A / missing E2p        = {show(A_E2/missing['e2_symmetric'], 16)}")
 
-    # Machine-enforced conclusions used by report.md.
+    # Assertions supporting the conclusions in report.md.
     must_lt(FC["b0"], I("1.60"), "base final constant")
     must_lt(chosen_C, target_160, "C=.049 is admissible")
     must_lt(final_bound, I("1.60"), "C=.049 closes terminal inequality")
